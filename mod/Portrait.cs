@@ -16,27 +16,14 @@ using UnityEngine.UI;
 
 namespace BlunderQOL;
 
-// A live square portrait between the special ability's diamond and the health, mana and stamina bars. In third person a small camera
+// A live square portrait beside the health, mana and stamina bars, with the special ability's diamond at its foot. In third person a small camera
 // films the hero's own body, so it shows what they are doing. In first person there is no whole body, so the dressed figure stands in.
 internal static class Portrait
 {
-    // Moves something of the game's and remembers where the game wanted it, even if the game moves it again.
-    class Nudge
-    {
-        readonly Transform _t; Vector3 _home, _set; bool _has;
-        internal Nudge(Transform t) => _t = t;
-        internal void To(float right)
-        {
-            if (_t == null) return; if (!_has || (_t.localPosition - _set).sqrMagnitude > .01f) { _home = _t.localPosition; _has = true; }
-            var p = _t.parent; var by = new Vector3(right, 0f, 0f); _set = _home + (p == null ? by : p.InverseTransformVector(by)); _t.localPosition = _set;
-        }
-        internal void Back() { if (_has && _t != null && (_t.localPosition - _set).sqrMagnitude <= .01f) _t.localPosition = _home; _has = false; }
-    }
-
     internal static ConfigEntry<bool> On; internal static ConfigEntry<float> Size, Rate;
     static ManualLogSource _log; static int _errors; static GameObject _root, _camGo; static CanvasGroup _group; static RectTransform _box; static RawImage _pic; static Image _hurt, _rim;
     static Camera _cam; static RenderTexture _tex; static bool _mine, _ready, _world; static Transform _body, _head; static IntPtr _bodyId;
-    static VHeroHUD _hud; static Nudge _bars, _diamond; static CanvasGroup _skill; static RectTransform _gem; static float _nextLook, _nextShot, _nextLayers, _wide, _pain, _life = 1f, _madeAt; static Vector3 _aim; static bool _aimed, _told;
+    static VHeroHUD _hud, _sorted; static Nudge _bars, _diamond; static CanvasGroup _skill; static RectTransform _gem; static float _nextLook, _nextShot, _nextLayers, _wide, _pain, _life = 1f, _madeAt; static Vector3 _aim; static bool _aimed, _told;
 
     internal static void Load(ConfigFile c, ManualLogSource l)
     {
@@ -61,8 +48,9 @@ internal static class Portrait
         if (!want) { if (_camGo != null || _bars != null) Off(); return; }
         if (_bars == null) { Find(); if (_bars == null) return; }
         if (_root == null) Build();
+        if (_sorted != _hud) { _sorted = _hud; var top = _hud.heroBarsTransform.GetComponentInParent<Canvas>()?.rootCanvas; _under = top != null && top.renderMode == RenderMode.ScreenSpaceOverlay; _root.GetComponent<Canvas>().sortingOrder = _under ? top.sortingOrder - 1 : 1; }      // behind the game's own, so the diamond lies over its edge
         Film(hero, now, dt); if (_ready) _lastReady = now;
-        if (now - _lastReady < 1.5f) Lay(hero, dt); else { _bars.Back(); _diamond?.Back(); _group.alpha = 0f; }      // nothing to show, so the bars stay where the game puts them
+        if (now - _lastReady < 1.5f) Lay(hero, dt); else { _bars.Back(); _diamond?.Back(); _shift = 0f; _group.alpha = 0f; }      // nothing to show, so the bars stay where the game puts them
     }
 
     static void Find()
@@ -132,23 +120,23 @@ internal static class Portrait
         _camGo = null; _cam = null; _body = _head = null; _bodyId = IntPtr.Zero; _ready = false;
     }
 
-    static void Off() { try { Drop(); Mirror.Hold(false); } catch { } _bars?.Back(); _diamond?.Back(); _bars = _diamond = null; _hud = null; if (_group != null) _group.alpha = 0f; }
+    static void Off() { try { Drop(); Mirror.Hold(false); } catch { } _bars?.Back(); _diamond?.Back(); _shift = 0f; _gemOff = default; _bars = _diamond = null; _hud = null; if (_group != null) _group.alpha = 0f; }
 
     // ---- its place on screen
 
+    const float GemSize = .62f; static Vector2 _gemOff; static readonly Il2CppStructArray<Vector3> _corners = new(4);
+
+    // The portrait takes the place the diamond had, the bars close up to it, and the diamond hangs smaller at its foot.
     static void Lay(Hero hero, float dt)
     {
-        float k = Screen.height / 2160f, size = 208f * k * Size.Value, shift = size + 12f * k; bool gem = _skill == null || _skill.alpha > .05f; if (!gem) shift = size * .6f;
-        _bars.To(shift); _diamond?.To(-shift);
-        var corners = new Il2CppStructArray<Vector3>(4); float left, middle, half = 104f * k;
-        if (_gem != null && _gem.gameObject.activeInHierarchy)
+        if (!HudBars.Measure(_hud, out float x, out float y, out float u)) return; x -= _shift; float size = 208f * u * Size.Value, bars = x + HudBars.FromLeft * u + HudBars.Slid(_hud), left = Mathf.Max(bars - 193f * u, 90f * u);
+        _shift = left + size + 12f * u - bars; _bars.To(_shift); var at = new Vector2(left + size / 2f, Mathf.Max(size / 2f + 100f * u, y + 237f * u));
+        if (_diamond != null && _gem != null && _gem.gameObject.activeInHierarchy)
         {
-            _gem.GetWorldCorners(corners); float x0 = corners.Min(c => c.x), x1 = corners.Max(c => c.x), y0 = corners.Min(c => c.y), y1 = corners.Max(c => c.y); half = Mathf.Clamp((x1 - x0) / 2f, 60f * k, 110f * k); left = (x0 + x1) / 2f; middle = (y0 + y1) / 2f;
-            if (_diamond == null && _gem.IsChildOf(_hud.heroBarsTransform)) left -= shift;
+            _diamond.To(_gemOff.x, _gemOff.y, GemSize); _gem.GetWorldCorners(_corners); var mid = (Vector2)(_corners[0] + _corners[2]) / 2f; float half = (_corners.Max(c => c.y) - _corners.Min(c => c.y)) / 2f;
+            var to = new Vector2(at.x, at.y - size / 2f - (_under ? 0f : half)); if ((to - mid).sqrMagnitude > .25f) { _gemOff += to - mid; _diamond.To(_gemOff.x, _gemOff.y, GemSize); }
         }
-        else { _hud.heroBarsTransform.Cast<RectTransform>().GetWorldCorners(corners); left = corners[0].x - shift + 150f * k; middle = Mathf.Lerp(corners[0].y, corners[2].y, .62f); }
-        left = gem ? left + half + 6f * k : left - half; var at = new Vector2(left + size / 2f, Mathf.Max(size / 2f + 8f * k, middle + 6f * k));
-        if (_ready && !_placed) { _placed = true; _log.LogInfo($"Portrait at ({at.x:0},{at.y:0}), {size:0} px, diamond half width {half:0}, bars moved {shift:0}"); }
+        if (_ready && !_placed) { _placed = true; _log.LogInfo($"Portrait at ({at.x:0},{at.y:0}), {size:0} px, bars moved {_shift:0}, diamond moved ({_gemOff.x:0},{_gemOff.y:0}), in front {_under}"); }
         float unit = 1080f / Screen.height; _box.anchoredPosition = at * unit; _box.sizeDelta = Vector2.one * size * unit;
 
         float max = hero.MaxHealth.ModifiedValue, life = max <= 0f ? 1f : Mathf.Clamp01(hero.Health.ModifiedValue / max); if (life < _life - .01f) _pain = 1f; _life = life; _pain = Mathf.MoveTowards(_pain, 0f, dt * 1.8f);
@@ -156,7 +144,7 @@ internal static class Portrait
         _pic.enabled = _ready; float show = _hud.heroBarsCanvasGroup == null ? 1f : _hud.heroBarsCanvasGroup.alpha; _group.alpha = show;
         _rim.color = Color.Lerp(Color.white, new Color(1f, .45f, .35f), _pain);
     }
-    static bool _placed; static float _lastReady = -99f;
+    static bool _placed, _under; static float _lastReady = -99f, _shift;
 
     static Image Pic(Sprite s, Color c, float grow) { var g = new GameObject("i") { hideFlags = HideFlags.HideAndDontSave }; g.transform.SetParent(_box, false); var i = g.AddComponent<Image>(); i.sprite = s; i.color = c; i.raycastTarget = false; Fill(i.rectTransform, grow); return i; }
     static void Fill(RectTransform r, float grow) { r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = Vector2.one * -grow; r.offsetMax = Vector2.one * grow; }

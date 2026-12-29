@@ -75,18 +75,34 @@ internal static partial class Options
                 Toggle("Windows: Pause while Open", Windows.Pause),
                 Slider("Windows: Size", Windows.Size, .05f, "{0:0.00}"),
                 Button("BlunderQOL_ResetWindows", "Put Windows Back Where They Were", Windows.ResetPlaces)));
-            all.Add(new("sell", "Sell by Filter", "At a shop's sell page, tick the qualities and kinds you want gone and sell them all at once.", true,
-                Toggle("Sell by Filter at Shops", Windows.SellOn)));
+            all.Add(new("sell", "Selling and Stash", "Tick the qualities and kinds you want gone, then sell or stash them all at once. Ammo always stays with you.", false,
+                Toggle("Sell by Filter at Shops", Windows.SellOn),
+                Toggle("Deposit by Filter at Your Stash", Windows.StashOn),
+                Toggle("Crafting: Show What Is in Your Bags and Stash", Stock.On)));
         }
         if (Main.Tracking)
             all.Add(new("hunt", "Hunter's Sense", "Creatures you spot keep a wisp of golden smoke over their head, even behind cover.", true,
                 Toggle("Hunter's Sense", Track.On),
                 Toggle("Hunter's Sense: Warn about Threats out of View", Track.Edges),
                 Toggle("Hunter's Sense: Dots on the Minimap", Track.Dots),
+                Toggle("Hunter's Sense: Keep Marks Up the Whole Time", Track.Always),
                 Slider("Hunter's Sense: Spotting Range in Meters", Track.Range, 5f, "{0:0}"),
                 Slider("Hunter's Sense: Seconds You Keep Track", Track.Memory, 1f, "{0:0}"),
                 Slider("Hunter's Sense: How Strongly Marks Show", Track.Strength, .05f, "{0:0.00}"),
                 Slider("Hunter's Sense: Mark Size", Track.Size, .05f, "{0:0.00}")));
+        if (Main.Home)
+            all.Add(new("house", "A House of Your Own", "A viking hearth to put down in your home, and fast travel into the home by its map icon.", true,
+                Toggle("Viking Hearth and Travel Home", Decor.On)));
+        if (Main.Gather)
+            all.Add(new("gather", "Mining and Woodcutting", "Two skills that rise as you gather, each with its own perks. Hover over them in the Skills window to see what is next.", true,
+                Toggle("Mining and Woodcutting Skills", Gathering.On),
+                Toggle("Mining: Show Nearby Veins on the Minimap from Level 25", Gathering.Sense),
+                Slider("Mining and Woodcutting: Learning Speed", Gathering.Speed, .25f, "{0:0.00}")));
+        if (Main.Bow)
+            all.Add(new("bow", "Bow Ring", "A thin ring fills around your crosshair as you draw. When it turns gold, let go.", true,
+                Toggle("Bow Ring", BowRing.On),
+                Slider("Bow Ring: Size", BowRing.Size, .05f, "{0:0.00}"),
+                Slider("Bow Ring: How Strongly It Shows", BowRing.Strength, .05f, "{0:0.00}")));
         if (Main.Tasks)
             all.Add(new("quests", "Quests and Wisp", "Your quests on the right of the screen, and a will-o'-wisp to lead you there.", false,
                 Toggle("Quest List", Quests.On),
@@ -103,8 +119,9 @@ internal static partial class Options
                 Slider("Live Portrait: Size", Portrait.Size, .05f, "{0:0.00}"),
                 Slider("Live Portrait: Frames per Second", Portrait.Rate, 5f, "{0:0}")));
         if (Main.XP)
-            all.Add(new("xp", "XP Bar", "Experience rises as a soul and feeds the bar above your compass.", true,
+            all.Add(new("xp", "XP Bar", "Experience rises as a soul and feeds the line under your stamina.", true,
                 Toggle("XP Bar", XPBar.On),
+                Toggle("XP Bar: Beside the Portrait, under Stamina", XPBar.Beside),
                 Toggle("XP Bar: Souls Fly Up to It", XPBar.Souls),
                 Toggle("XP Bar: Purple Skill Bar under It", XPBar.SkillOn),
                 Slider("XP Bar: Seconds the Skill Bar Stays", XPBar.SkillStay, 1f, "{0:0}"),
@@ -143,6 +160,7 @@ internal static partial class Options
                 Button("BlunderQOL_CombatTextMenu", "More Combat Text Settings", (() => AvalonCombatText.Hooks.Safely(() => { if (!AvalonCombatText.Menu.IsOpen) AvalonCombatText.Menu.Open(); })))));
         var keys = new Section("keys", "Keybinds", "Click a key, then press the new one. Backspace leaves it without a key, Esc keeps the old one.", false);
         if (Main.Bags) keys.Items.AddRange(new[] { Key("Character", Windows.CharacterKey), Key("Backpack", Windows.BagsKey), Key("Skills", Windows.SkillsKey), Key("Sell by Filter, at a Shop", Windows.SellKey) });
+        if (Main.Home) keys.Items.Add(Key("Buy the Abandoned House, at Its Door", House.Key));
         if (Main.Tasks) keys.Items.Add(Key("Cursor for the Quest List", Quests.Key));
         if (Main.Clock) keys.Items.Add(Key("Minimap and Clock", AvalonClock.Plugin.Key, Clock));
         if (Main.Text) keys.Items.Add(Key("All Combat Text Settings", AvalonCombatText.Plugin.MenuKey));

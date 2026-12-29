@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework><LangVersion>latest</LangVersion><Nullable>disable</Nullable><NoWarn>MSB3277;CS0436;CS1701;CS1702</NoWarn>
-    <AssemblyName>BlunderQOL</AssemblyName><Version>1.0.2</Version><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>BlunderQOL</AssemblyName><Version>1.0.5</Version><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PathMap>$(MSBuildProjectDirectory)=/BlunderQOL</PathMap><DebugType>none</DebugType>
     <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences><CheckEolTargetFramework>false</CheckEolTargetFramework>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies><GenerateDependencyFile>false</GenerateDependencyFile>
@@ -11,6 +11,10 @@
   <Import Project="*/Extra.props" />
   <ItemGroup>
     <EmbeddedResource Include="Clock/art/dial.png;Clock/art/sun.png;Clock/art/moon.png;Clock/art/wyrd.png;Clock/art/ring.png;Clock/art/wyrdring.png;Windows/art/coins*.png;Windows/art/ui_*.png;Windows/art/slot_*.png;Windows/art/hall_*.png" LogicalName="%(Filename)%(Extension)" />
+    <HearthArt Include="Hearth/hearth*.png;Hearth/hearth.bin" />
+    <OtherArt Condition="'$(Public)'!='true'" Include="../private/fab/hearth_*.png" />
+    <HearthArt Remove="@(OtherArt->'Hearth/%(Filename)%(Extension)')" />
+    <EmbeddedResource Include="@(HearthArt);@(OtherArt)" LogicalName="%(Filename)%(Extension)" />
     <Reference Include="$(GameDir)/dotnet/System*.dll;$(GameDir)/dotnet/netstandard.dll;$(GameDir)/dotnet/mscorlib.dll" Private="false" />
     <Reference Include="$(GameDir)/BepInEx/core/0Harmony.dll;$(GameDir)/BepInEx/core/MonoMod.RuntimeDetour.dll;$(GameDir)/BepInEx/core/MonoMod.Utils.dll;$(GameDir)/BepInEx/core/BepInEx.Core.dll;$(GameDir)/BepInEx/core/BepInEx.Unity.IL2CPP.dll;$(GameDir)/BepInEx/core/Il2CppInterop.Runtime.dll;$(GameDir)/BepInEx/core/Il2CppInterop.Common.dll" Private="false" />
     <Reference Include="$(InteropDir)/*.dll" Private="false" />

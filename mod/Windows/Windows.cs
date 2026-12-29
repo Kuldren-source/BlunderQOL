@@ -69,7 +69,7 @@ internal static partial class Windows
         {
             p.X = c.Bind("Places", p.Name + "X", -1f, "Where the window was dragged to. -1 = the usual place."); p.Y = c.Bind("Places", p.Name + "Y", -1f, "");
         }
-        LoadHall(); Mirror.Load(l); LoadSell(c, l); LoadSkills(c); Ledger.Load(System.IO.Path.GetDirectoryName(c.ConfigFilePath), l);
+        LoadHall(); Mirror.Load(l); LoadSell(c, l); Stock.Load(c, l); LoadSkills(c); Ledger.Load(System.IO.Path.GetDirectoryName(c.ConfigFilePath), l);
         CharacterKey = c.Bind("Keys", "CharacterKey", 0x55, "Windows virtual-key code. 85 = U, 0 = none.");
         BagsKey = c.Bind("Keys", "BagsKey", 0x42, "Windows virtual-key code. 66 = B, 0 = none.");
     }

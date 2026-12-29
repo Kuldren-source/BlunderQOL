@@ -13,8 +13,13 @@ Quality of life for Tainted Grail: The Fall of Avalon, in one mod. Turn each par
 - **Hunter's Sense**: creatures you spot keep a small mark over their head, even behind cover. The marks are soft wisps of golden smoke: a mote is prey, a chevron hasn't noticed you, an eye is suspicious and an ember-red spike is fighting. Faint arrows warn about threats out of view, and tracked creatures show on the minimap.
 - **Quest list**: your quests on the right, in groups you can fold, by main and side or by region. Get the cursor with L, then click a quest to track it. Drag the title to move the list, or click it to fold everything but the tracked quest.
 - **Will-o'-wisp**: if you want it, a golden wisp leads you to the tracked quest along real paths, leaving a trail of smoke.
-- **Live portrait**: your character, filmed live, between the special ability and the health, mana and stamina bars. It flinches and flashes red when you're hit.
-- **XP bar**: your level and percent to the next one, above the compass. New experience pops up as a toast, turns into a soul and flies into the bar. The skill you're using gets its own purple bar underneath while it learns, with its icon and a purple wisp.
+- **Deposit by filter**: at your stash, tick qualities and kinds and put them all away at once. Ammo, meals, potions and buffs stay with you. Selling by filter leaves ammo alone too.
+- **Crafting counts**: each ingredient shows how much is in your bags and how much is in your stash.
+- **Mining and Woodcutting**: two new skills that rise as you gather. One more ore or two more wood at each of 25, 50, 70 and 100, with nearby veins on the minimap, faster restocking logs and a chance of double ore along the way. Levels are kept in your save.
+- **The Viking Hearth**: in a home you own, put it down in decor mode at the decor table. Fast travel, rest and stash at the flame, cook at the pot. The home's map icon takes you inside
+- **Bow ring**: a small thin ring that fills around your crosshair as you draw, and turns gold when the bow is at full strength.
+- **Live portrait**: your character, filmed live, beside the health, mana and stamina bars, with the special ability's diamond at its foot. It flinches and flashes red when you're hit.
+- **XP and skill lines**: two more lines under stamina, gold for your level and purple for the skill you're using. Experience flies to the gold line as a wisp. Each line glows softly on a gain and surges on a new level. They can also sit above the compass.
 - **Minimap and clock**: the area around you, with the game's own map icons. The sun and moon move along its rim, the time is underneath, and a glow warns you before Wyrdnight. Unexplored places stay dark. Where the game has no map, such as caves and dungeons, it draws one as you explore.
 - **Combat text**: damage numbers over enemies with the icon of whatever did the damage, including damage over time.
 

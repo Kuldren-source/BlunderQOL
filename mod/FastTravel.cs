@@ -1,6 +1,7 @@
 using System;
 using Awaken.TG.Main.Heroes;
 using Awaken.TG.Main.Heroes.CharacterSheet.Map;
+using Awaken.TG.Main.Heroes.CharacterSheet.Map.Markers;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -43,7 +44,11 @@ internal static class FastTravel
     }
 
     // The overload rule is only lifted while the map is asking; everything else still sees the hero as overloaded.
-    static void Choosing() => _choosing = true;
+    static bool Choosing(MapSceneUI __instance, MapMarker marker, ref bool __result)
+    {
+        try { if (Main.Home && Decor.Clicked(__instance, marker)) { __result = true; return false; } } catch (Exception e) { L.LogError(e); }
+        _choosing = true; return true;
+    }
     static void Chosen() => _choosing = false;
     static void IsEncumbered(ref bool __result) { if (_choosing && Encumbered.Value) __result = false; }
 }

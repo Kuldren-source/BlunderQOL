@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Awaken.TG.Main.Cameras;
 using Awaken.TG.Main.Heroes;
 using Awaken.TG.Main.UI.HeroCreator.ViewComponents;
@@ -89,7 +90,7 @@ internal static class Mirror
             var hd = _main.GetComponent<HDAdditionalCameraData>(); int mask = _main.cullingMask; var volumes = hd.volumeLayerMask;
             var grab = _figure.TryGetElement<GameCameraUIOverride>(); if (grab != null) grab.Discard();
             _hidLayer = (_main.cullingMask & (1 << Layer)) != 0; if (_hidLayer) _main.cullingMask &= ~(1 << Layer);
-            FindView();
+            FindView(); _nextDim = 0f; Dim();
             _tex = new RenderTexture(800, 1040, 24, RenderTextureFormat.ARGB32) { name = "BlunderFigure", hideFlags = HideFlags.HideAndDontSave }; _tex.Create();
             _camGo = new GameObject("BlunderQOLMirror") { hideFlags = HideFlags.HideAndDontSave }; UnityEngine.Object.DontDestroyOnLoad(_camGo);
             _cam = _camGo.AddComponent<Camera>(); _cam.enabled = false; _cam.CopyFrom(_main);
@@ -104,6 +105,21 @@ internal static class Mirror
         catch (Exception e) { Fail(e); }
     }
 
+    // The figure stands near the hero with lamps of its own. They leave the world's surfaces alone, but fog and dust would catch them: a glow hanging in the air.
+    static float _nextDim; static bool _dimTold;
+    static void Dim()
+    {
+        if (_view == null || Time.unscaledTime < _nextDim) return; _nextDim = Time.unscaledTime + .5f;
+        var all = _view.GetComponentsInChildren<HDAdditionalLightData>(true).ToList(); void More(Transform t) { if (t != null && !t.IsChildOf(_view.transform)) all.AddRange(t.GetComponentsInChildren<HDAdditionalLightData>(true)); }
+        More(_view.enviroHost); if (_view.BodyInstance != null) More(_view.BodyInstance.transform);
+        foreach (var l in all)
+        {
+            if (l == null) continue; if (!_dimTold) { var lamp = l.GetComponent<Light>(); _log.LogInfo($"Figure's lamp {l.name}: {(lamp == null ? "no light" : $"{lamp.type}, {lamp.intensity:0}, range {lamp.range:0.0}, on {lamp.isActiveAndEnabled}")}, lights layers {(int)l.lightlayersMask:X}, fog {l.affectsVolumetric}"); }
+            if (l.affectsVolumetric) l.affectsVolumetric = false; if (l.volumetricDimmer > 0f) l.volumetricDimmer = 0f;
+        }
+        if (all.Count > 0) _dimTold = true;
+    }
+
     static void FindView()
     {
         if (_view != null) return;
@@ -116,7 +132,7 @@ internal static class Mirror
         if (!_open) return;
         try
         {
-            FindView();
+            FindView(); Dim();
             if (_view == null || !_view.BodyLoaded || _view.BodyInstance == null) { if (Time.unscaledTime - _since > 20f) Fail(new Exception("the figure did not load: " + State)); return; }
             var body = _view.BodyInstance.transform;
             if (!_shown)

@@ -1,5 +1,26 @@
 # Changes
 
+## 1.0.5
+
+- Mining and Woodcutting are skills now, up to level 100. They rise as you gather and show on the skill line and in the Skills window. At each of 25, 50, 70 and 100 a vein gives one more ore and a log gives two more wood. Miners also see nearby veins on the minimap from 25, and at 100 a vein takes one less hit and has a 1 in 10 chance of paying double. From Woodcutting 70, chopping blocks restock in half the time
+- The Viking Hearth: walk into a home you own and you have one to put down, in the game's own decor mode at the decor table. Fast travel, rest and stash at the flame on one side, cook at the pot on the other. Leave without placing it and it stays behind until you're back
+- The map icon of a home you own is a fast travel spot that takes you inside
+- Creature marks stay on the creature when you turn quickly, flicker less, and no longer linger for enemies that are far away or gone. A creature that isn't after you shows its mark for a few seconds, then stays on the minimap only
+
+## 1.0.4
+
+- Bow ring: a small thin ring around the crosshair that fills while you draw a bow and turns gold when it's fully drawn, so you know when to let go
+- Deposit by Filter: at your stash, tick the qualities and kinds you want to put away and send them all over at once
+- Selling and depositing by filter never touch arrows or throwables. Depositing also leaves meals, potions and buff items with you
+- Crafting shows how much of each ingredient is in your bags and how much is in your stash
+- Skill gains no longer send up a purple wisp. The purple line just glows for a moment
+- Fixed a glow that hung in the air near you in foggy or dusty places. It came from the live portrait's lamps
+
+## 1.0.3
+
+- Experience and the skill you're using are now two lines under health, mana and stamina, beside the portrait. Each wisp flies to the line of its own colour, which glows softly on a gain and surges on a new level. To have them above the compass again, turn off "XP Bar: Beside the Portrait, under Stamina"
+- The special ability's diamond sits smaller at the portrait's foot, and the portrait takes its old place
+
 ## 1.0.2
 
 - A purple bar under the XP bar for the skill you're using, with its icon, level and percent. What the skill earns flies up as a purple wisp, and the bar fades a few seconds after the last gain

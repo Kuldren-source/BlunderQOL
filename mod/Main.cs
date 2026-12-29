@@ -15,9 +15,9 @@ namespace BlunderQOL;
 [BepInDependency("avaloncombattext", BepInDependency.DependencyFlags.SoftDependency)]
 public partial class Main : BasePlugin
 {
-    internal const string Version = "1.0.2";
+    internal const string Version = "1.0.5";
     internal static ManualLogSource L;
-    internal static bool Clock, Text, Travel, Bags, XP, Tracking, Face, Tasks;
+    internal static bool Clock, Text, Travel, Bags, XP, Tracking, Face, Tasks, Bow, Gather, Home;
 
     partial void Extras();
 
@@ -32,6 +32,9 @@ public partial class Main : BasePlugin
         XP = Part("XPBar", null, (c, l) => { XPBar.Load(c, l); AddComponent<XPBehaviour>(); });
         Tracking = Part("Tracking", null, (c, l) => { Track.Load(c, l); AddComponent<TrackBehaviour>(); });
         Face = Part("Portrait", null, (c, l) => { Portrait.Load(c, l); AddComponent<PortraitBehaviour>(); });
+        Bow = Part("BowRing", null, (c, l) => { BowRing.Load(c, l); AddComponent<BowBehaviour>(); });
+        Gather = Part("Gathering", null, (c, l) => { Gathering.Load(c, l); AddComponent<GatheringBehaviour>(); });
+        Home = Part("House", null, (c, l) => { House.Load(c, l); AddComponent<HouseBehaviour>(); Decor.Load(c, l); AddComponent<DecorBehaviour>(); });
         Tasks = Part("Quests", null, (c, l) => { Quests.Load(c, l); AddComponent<QuestsBehaviour>(); });
         try { ModList.Write(Version); } catch (Exception e) { L.LogWarning("Not listed in the game's Mod Manager: " + e.Message); }
         try { Options.Install(); AddComponent<OptionsBehaviour>(); }

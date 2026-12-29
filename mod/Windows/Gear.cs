@@ -73,7 +73,27 @@ internal static class Gear
     }
 
     internal static bool CanSell(Item it) =>
-        it != null && !it.HasBeenDiscarded && it.IsSellable && !it.IsEquipped && !it.Favourite && !it.Locked && !it.HiddenOnUI && !it.IsQuestItem && !it.IsQualityQuest && !it.IsStolen && !it.IsUnidentified && !it.IsKey && !it.IsDefaultFists && !ItemUtils.IsUsedInLoadout(it);
+        it != null && !it.HasBeenDiscarded && it.IsSellable && !IsAmmo(it) && !it.IsEquipped && !it.Favourite && !it.Locked && !it.HiddenOnUI && !it.IsQuestItem && !it.IsQualityQuest && !it.IsStolen && !it.IsUnidentified && !it.IsKey && !it.IsDefaultFists && !ItemUtils.IsUsedInLoadout(it);
+
+    // Arrows and things you throw are never swept up in bulk, whatever is ticked.
+    internal static bool IsAmmo(Item it) => it.IsArrow || it.IsThrowable;
+
+    // What you take into a fight stays with you: meals, potions, oils and the like. Raw food that is cooked with can still go.
+    static bool IsForFights(Item it) => it.IsDish || it.IsPotion || it.IsBuffApplier || (it.IsConsumable || it.IsEdible) && !it.IsCrafting && !it.IsCookingComponent && !it.IsAlchemyComponent && !it.IsReadable && !it.IsRecipe;
+
+    internal static bool CanStash(Item it) =>
+        it != null && !it.HasBeenDiscarded && it.IsStashable && !IsAmmo(it) && !IsForFights(it) && !it.IsEquipped && !it.Favourite && !it.Locked && !it.HiddenOnUI && !it.IsQuestItem && !it.IsQualityQuest && !it.IsKey && !it.IsDefaultFists && !ItemUtils.IsUsedInLoadout(it);
+
+    internal static List<Sale> ForStash(Awaken.TG.Main.Heroes.Storage.HeroStorageTabUI put)
+    {
+        var list = new List<Sale>(); var all = new Il2CppSystem.Collections.Generic.List<Item>(put.Items);
+        foreach (var it in all)
+        {
+            if (!CanStash(it)) continue; int grade = Array.FindIndex(Grades(), g => it.Quality != null && g.Pointer == it.Quality.Pointer); if (grade < 0) continue;
+            var c = Of(it); c.Worn = false; c.Details = () => About(it, null, false, false); list.Add(new Sale { Item = it, Cell = c, Grade = grade });
+        }
+        return list.OrderBy(s => s.Cell.Sort).ThenBy(s => s.Cell.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
 
     internal static ItemQuality[] Grades() => new[] { ItemQuality.Garbage, ItemQuality.Weak, ItemQuality.Normal, ItemQuality.Magic };
     internal static string GradeName(ItemQuality q) => Clean((string)q.DisplayName);

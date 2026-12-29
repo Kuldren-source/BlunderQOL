@@ -12,7 +12,7 @@ using UnityEngine.UI;
 
 namespace BlunderQOL;
 
-// Under the experience bar: the skill you are using, with its icon. What it earns flies up as a purple wisp. The bar fades when nothing is being learned.
+// Under the experience bar: the skill you are using, with its icon. What it earns makes the bar glow for a moment, nothing more. The bar fades when nothing is being learned.
 internal static partial class XPBar
 {
     internal static ConfigEntry<bool> SkillOn; internal static ConfigEntry<float> SkillStay;
@@ -22,14 +22,14 @@ internal static partial class XPBar
     static readonly Color Violet = new(.50f, .24f, .86f), Lilac = new(.86f, .72f, 1f);
 
     internal class Tones { internal readonly Color Pale, Mid, Smoke; internal Tones(Color p, Color m, Color s) { Pale = p; Mid = m; Smoke = s; } }
-    class Skill { internal ProfStatType Type; internal bool Strikes; internal float Need = 1f; internal bool Ripe(float now) => Gain > 0f && (Gain >= Need * .005f || now - Since >= 2.5f); internal string Name, Icon; internal float Total = -1f, Seen, Gain, Since; }
+    class Skill { internal ProfStatType Type; internal Craft Own; internal bool Strikes; internal float Need = 1f; internal bool Ripe(float now) => Gain > 0f && (Gain >= Need * .005f || now - Since >= 2.5f); internal string Name, Icon; internal float Total = -1f, Seen, Gain, Since; }
 
     static Skill[] _skills; static Skill _cur; static RectTransform _line; static CanvasGroup _lineGroup; static Image _sFill, _sGhost, _sWhite, _sBloom, _sIcon; static readonly Image[] _sSteam = new Image[3]; static TextMeshProUGUI _sName, _sShade, _sLvl;
     static float _sShown, _sGoal, _sFlash, _sBig, _sAlpha, _nextSkills, _lastLaunch = -99f, _lastGain = -99f, _curSince; static int _sText = -1, _sLevel = -1, _skillErrors; static bool _skillDemo;
 
     static bool SkillsWanted => SkillOn.Value && _skillErrors < 3;
     static float SkillY => Top.Value + (On.Value ? H / 2f + SkillDrop : H / 2f + 6f) * Size.Value;
-    static Vector2 SkillTip => new(Wide / 2f + (-SkillW / 2f + SkillW * Mathf.Repeat(_sShown, 1f)) * Size.Value, 1080f - SkillY);
+    static Vector2 SkillTip => _docked ? OnStrip(_violet, Mathf.Repeat(_sShown, 1f)) : new(Wide / 2f + (-SkillW / 2f + SkillW * Mathf.Repeat(_sShown, 1f)) * Size.Value, 1080f - SkillY);
 
     static void ForgetSkills() { _skills = null; _cur = null; _sAlpha = 0f; _lastGain = -99f; if (_lineGroup != null) _lineGroup.alpha = 0f; }
 
@@ -52,18 +52,21 @@ internal static partial class XPBar
         if (_skills == null)
         {
             var strikes = new[] { ProfStatType.OneHanded, ProfStatType.TwoHanded, ProfStatType.Unarmed, ProfStatType.Archery, ProfStatType.Magic, ProfStatType.AnimalWeapon }.Where(t => t != null).Select(t => t.Pointer).ToHashSet(); var list = new List<Skill>(); foreach (var t in ProfStatType.HeroProficiencies) if (t != null) list.Add(new Skill { Type = t, Strikes = strikes.Contains(t.Pointer) });
+            if (Main.Gather) foreach (var c in Gathering.All) list.Add(new Skill { Own = c, Name = c.Name });
             _skills = list.ToArray(); _log.LogInfo($"Watching {_skills.Length} skills, highest level {most}");
         }
         foreach (var s in _skills)
         {
-            var stat = hero.Stat(s.Type); if (stat == null) continue; int level = Mathf.RoundToInt(stat.BaseValue);
-            float total = level >= most ? level : level + Mathf.Clamp(stats.GetProgressToNextLevel(s.Type), 0f, .9999f), was = s.Seen; s.Seen = total;
+            if (s.Own != null && !Gathering.Live) continue; var stat = s.Own != null ? null : hero.Stat(s.Type); if (s.Own == null && stat == null) continue; float own = s.Own?.Total ?? 0f; int level = s.Own != null ? Mathf.FloorToInt(own) : Mathf.RoundToInt(stat.BaseValue);
+            float total = s.Own != null ? own : level >= most ? level : level + Mathf.Clamp(stats.GetProgressToNextLevel(s.Type), 0f, .9999f), was = s.Seen; s.Seen = total;
             if (s.Total < 0f || total < was - .0001f) { s.Total = total; s.Gain = 0f; if (s == _cur) _sShown = _sGoal = total; continue; }
             if (total - was < .00001f) continue;
-            float gain = 0f; for (int l = Mathf.FloorToInt(was); l <= level && l < most; l++) gain += (Mathf.Min(total, l + 1) - Mathf.Max(was, l)) * stats.GetXPNeededForNextLevel(l);
-            if (s.Gain <= 0f) s.Since = now; s.Need = stats.GetXPNeededForNextLevel(Mathf.Min(level, most - 1)); s.Gain += Mathf.Max(gain, .001f); s.Total = total;
+            float gain = 0f; for (int l = Mathf.FloorToInt(was); l <= level && l < most; l++) gain += (Mathf.Min(total, l + 1) - Mathf.Max(was, l)) * NeedOf(s, l, stats);
+            if (s.Gain <= 0f) s.Since = now; s.Need = NeedOf(s, Mathf.Min(level, most - 1), stats); s.Gain += Mathf.Max(gain, .001f); s.Total = total;
         }
     }
+
+    static float NeedOf(Skill s, int level, ProficiencyStats stats) => s.Own != null ? Craft.Need(level) : stats.GetXPNeededForNextLevel(level);
 
     // One skill has the bar at a time. In a fight several learn at once, so it stays with one for a moment and what the others earn is saved up.
     static void Next(float now)
@@ -71,16 +74,17 @@ internal static partial class XPBar
         if (_skillDemo)
         {
             _skillDemo = false; var d = _cur ?? _skills?.FirstOrDefault(s => s.Strikes) ?? _skills?.FirstOrDefault();
-            if (d != null && d.Total >= 0f) { Take(d, d.Total, now); if (Souls.Value) Send(d, 12f, d.Total, true); else LandSkill(d.Total, false); _lastLaunch = _lastGain = now; }
+            if (d != null && d.Total >= 0f) { Take(d, d.Total, now); LandSkill(d.Total, false); if (_docked) Plus(_violet, 12f); _lastLaunch = _lastGain = now; }
             return;
         }
-        if (_skills == null || now - _lastLaunch < Between || _souls.Count >= MaxSouls) return;
+        if (_docked && _cur == null && _skills != null) { var best = _skills.Where(s => s.Strikes && s.Total >= 0f).OrderByDescending(s => s.Total).FirstOrDefault(); if (best != null) Take(best, best.Gain > 0f ? Before(best) : best.Total, now); }      // the line starts out with your best weapon skill
+        if (_skills == null || now - _lastLaunch < (_docked ? 2f : Between)) return;
         var other = _skills.Where(s => s != _cur && s.Ripe(now)).OrderBy(s => s.Since).FirstOrDefault(); bool mine = _cur != null && _cur.Ripe(now);
         bool swap = other != null && (_cur == null || !mine && now - _lastLaunch >= Calm || now - _curSince >= Turn && now - _lastLaunch >= Hold + Flight);
         var pick = swap ? other : mine ? _cur : null; if (pick == null) return;
         if (pick != _cur) Take(pick, Mathf.Max(0f, Before(pick)), now);
         float gain = pick.Gain; pick.Gain = 0f; pick.Total = pick.Seen; _lastLaunch = _lastGain = now;
-        if (Souls.Value) Send(pick, gain, pick.Seen, false); else LandSkill(pick.Seen, true);
+        LandSkill(pick.Seen, true); if (_docked) Plus(_violet, gain);
     }
 
     // Where the bar stood before what is about to arrive, so you see it fill.
@@ -89,7 +93,7 @@ internal static partial class XPBar
         float left = s.Gain, at = s.Seen; var stats = Hero.Current.ProficiencyStats;
         for (int i = 0; i < 100 && left > 0f; i++)
         {
-            int level = Mathf.CeilToInt(at) - 1; float need = level < 0 ? 0f : stats.GetXPNeededForNextLevel(level); if (need <= 0f) break;
+            int level = Mathf.CeilToInt(at) - 1; float need = level < 0 ? 0f : NeedOf(s, level, stats); if (need <= 0f) break;
             float part = Mathf.Min(at - level, left / need); at -= part; left -= part * need; if (left < .01f) break;
         }
         return at;
@@ -102,21 +106,19 @@ internal static partial class XPBar
             s.Name = Gear.Clean((string)s.Type.DisplayName);
             try { var r = s.Type.GetIcon?.Invoke(); if (r != null && r.IsSet) s.Icon = IconStore.Request(r); } catch (Exception e) { _log.LogWarning($"No icon for {s.Name}: {e.Message}"); }
         }
+        if (s.Own != null) s.Icon = s.Own.Icon();
         if (s == _cur) return;
-        foreach (var w in _souls) if (w.Skill != null) w.Landed = true;      // a wisp of the skill before this one no longer has a bar to fill
-        _cur = s; _curSince = now; _sShown = _sGoal = from; _sText = _sLevel = -1; _sFlash = _sBig = 0f; _sIcon.enabled = false; _sIcon.sprite = null;
+        if (_violet != null) { _violet.Age = _violet.PlusAge = 99f; _violet.Up = false; } _cur = s; _curSince = now; _sShown = _sGoal = from; _sText = _sLevel = -1; _sFlash = _sBig = 0f; _sIcon.enabled = false; _sIcon.sprite = null;
     }
 
-    static void Send(Skill s, float gain, float goal, bool demo) => Launch(gain, goal, demo, s);
-
-    static void LandSkill(float goal, bool real) { if (real) _sGoal = Mathf.Max(_sGoal, goal); _sFlash = 1f; _lastGain = Time.unscaledTime; Burst(SkillTip, 6, 70f, Purple); }
+    static void LandSkill(float goal, bool real) { if (_docked) Surge(_violet, goal - _sShown, false); if (real) _sGoal = Mathf.Max(_sGoal, goal); _sFlash = 1f; _lastGain = Time.unscaledTime; }
 
     static void DrawSkill(float now, float dt)
     {
-        bool up = _cur != null && now - _lastGain < Mathf.Max(SkillStay.Value, Hold + Flight + .5f); _sAlpha = Mathf.MoveTowards(_sAlpha, up ? 1f : 0f, dt * (up ? 5f : 1.5f)); _lineGroup.alpha = _sAlpha;
+        bool up = _cur != null && now - _lastGain < Mathf.Max(SkillStay.Value, Hold + Flight + .5f); _sAlpha = Mathf.MoveTowards(_sAlpha, up ? 1f : _docked && _cur != null ? .6f : 0f, dt * (up ? 5f : 1.5f)); _lineGroup.alpha = _sAlpha;
         if (_cur == null || _sAlpha <= 0f) return;
         int before = Mathf.FloorToInt(_sShown); _sShown = Mathf.MoveTowards(_sShown, _sGoal, dt * Mathf.Max(.15f, (_sGoal - _sShown) * 2.5f));
-        if (Mathf.FloorToInt(_sShown) > before) { _sBig = 1f; _sFlash = 1f; for (int i = 0; i < 3; i++) Burst(new Vector2(Wide / 2f + (i - 1) * SkillW * .3f * Size.Value, SkillTip.y), 6, 110f, Purple); }
+        if (Mathf.FloorToInt(_sShown) > before) { _sBig = 1f; _sFlash = 1f; if (_docked) Surge(_violet, 1f, true); }
         _sFlash = Mathf.MoveTowards(_sFlash, 0f, dt * 1.5f); _sBig = Mathf.MoveTowards(_sBig, 0f, dt * .7f);
         int level = Mathf.FloorToInt(_sShown), most = ProficiencyStats.MaxProficiencyLevel; bool full = level >= most;
         float part = full ? 1f : Mathf.Repeat(_sShown, 1f), ahead = full || Mathf.FloorToInt(_sGoal) > level ? 1f : Mathf.Repeat(_sGoal, 1f), inner = SkillW - 6f, blink = _sFlash * (.8f + .2f * Mathf.Sin(now * 14f));

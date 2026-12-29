@@ -47,6 +47,13 @@ internal static class Scores
                     Details = () => $"Level {own} of {most}\n" + (own >= most ? "As high as it goes" : $"{next * 100f:0}% of the way to level {own + 1}") + (now != own ? $"\n{now - own:+0;-0} from gear and effects" : "") + "\n\n" + Gear.Clean((string)type.Description) } });
             }
             catch (Exception e) { Windows.Warn("a proficiency", e); }
+        if (Gathering.Live)
+            try
+            {
+                var g = new ScoreGroup { Name = "Gathering" }; foreach (var c in Gathering.All) { var own = c; float total = c.Total; int level = c.Level; g.List.Add(new Score { Level = level, Most = Craft.Most, Next = level >= Craft.Most ? 1f : total - level, Cell = new Cell { Name = c.Name, IconId = c.Icon(), Tint = Color.white, Details = own.About } }); }
+                groups.Add(g);
+            }
+            catch (Exception e) { Windows.Warn("a gathering skill", e); }
         return groups;
     }
 

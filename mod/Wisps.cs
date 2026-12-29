@@ -11,7 +11,7 @@ internal static class Wisps
     internal static readonly Color Pale = new(1f, .93f, .72f), Gold = new(.96f, .74f, .34f), Smoke = new(.66f, .42f, .16f);
 
     static float Hash(int x, int y) { float s = Mathf.Sin(x * 12.9898f + y * 78.233f) * 4375.85f; return s - Mathf.Floor(s); }
-    static float Noise(float x, float y)
+    internal static float Noise(float x, float y)
     {
         int i = Mathf.FloorToInt(x), j = Mathf.FloorToInt(y); float u = x - i, v = y - j; u = u * u * (3f - 2f * u); v = v * v * (3f - 2f * v);
         return Mathf.Lerp(Mathf.Lerp(Hash(i, j), Hash(i + 1, j), u), Mathf.Lerp(Hash(i, j + 1), Hash(i + 1, j + 1), u), v);

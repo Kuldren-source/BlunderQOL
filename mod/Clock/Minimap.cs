@@ -29,7 +29,7 @@ internal static class Minimap
     internal static ConfigEntry<bool> On, Icons, Caves; internal static ConfigEntry<float> Size, Meters;
     static ManualLogSource _log; static int _errors; static string _scene; static SceneReference _ref; static MapSceneData _data; static Rect _area; static SpriteReference _sprite;
     static RectTransform _root, _content; static Image _map, _arrow; static RawImage _fogPic; static Transform _marks;
-    static readonly List<Mark> _pool = new(); static int _used; static readonly List<Image> _dots = new();
+    static readonly List<Mark> _pool = new(); static int _used; static readonly List<Image> _dots = new(), _veins = new();
     static FogOfWar _fog; static Texture2D _fogTex; static Color32[] _fogNew; static int _fogRow = -1; static Vector2 _fogAt, _fogDone; static float _fogSpan, _fogNext, _spanDone;
 
     static bool _cave;      // no map from the game here, so one is drawn while exploring
@@ -167,6 +167,14 @@ internal static class Minimap
                 _dots[n].color = colour; _dots[n].rectTransform.anchoredPosition = p; _dots[n++].enabled = true;
             }
             for (; n < _dots.Count; n++) _dots[n].enabled = false;
+            n = 0; var pick = BlunderQOL.Gathering.Veins.Count == 0 || !BlunderQOL.Gathering.Live ? null : IconStore.Get(BlunderQOL.Gathering.Mining.Icon()) ?? Art.Make("mapvein", 32, (x, y) => { float d = Mathf.Abs(x) + Mathf.Abs(y); var c = Color.Lerp(new Color(.05f, .04f, .03f), new Color(.93f, .68f, .32f), Mathf.Clamp01((.66f - d) * 10f)); c.a = Mathf.Clamp01((.95f - d) * 10f); return c; });
+            if (pick != null) foreach (var where in BlunderQOL.Gathering.Veins)
+            {
+                var p = (new Vector2(where.x, where.z) - me) * k; if (p.magnitude > Radius - 16f || n >= 30) continue;
+                if (n == _veins.Count) { var pic = Child<Image>("vein", _marks, 34f); pic.preserveAspect = true; pic.transform.SetAsFirstSibling(); _veins.Add(pic); }
+                _veins[n].sprite = pick; _veins[n].rectTransform.anchoredPosition = p; _veins[n++].enabled = true;
+            }
+            for (; n < _veins.Count; n++) _veins[n].enabled = false;
         }
         catch (Exception e) { Oops(e); }
     }

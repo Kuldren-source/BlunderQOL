@@ -16,14 +16,14 @@ namespace BlunderQOL;
 internal static class Track
 {
     internal enum Mood { Prey, Unaware, Wary, Hunting }
-    class Quarry { internal Creature E; internal float Looked, SeenAt = -99f, SensedAt = -99f, Pulse, Alpha, EdgeAlpha; internal bool Known, InSight, Near; internal Mood Mood; internal Wisp Mark, Edge; internal Vector3 At; }
+    class Quarry { internal Creature E; internal float Looked, SeenAt = -99f, SensedAt = -99f, Pulse, Alpha, EdgeAlpha, ClearAt = -99f, CalmAt, NewsAt = -99f; internal int Turn; internal bool Known, InSight, Near, Lost; internal Mood Mood; internal Wisp Mark, Edge; internal Vector3 At; }
 
-    internal static ConfigEntry<bool> On, Edges, Dots; internal static ConfigEntry<float> Range, Memory, Strength, Size;
-    static ManualLogSource _log; static int _errors, _turn; static float _nextCheck, _said; static GameObject _root; static CanvasGroup _group;
+    internal static ConfigEntry<bool> On, Edges, Dots, Always; internal static ConfigEntry<float> Range, Memory, Strength, Size;
+    static ManualLogSource _log; static int _errors, _turn; static float _nextCheck, _said; static int _round; static GameObject _root; static CanvasGroup _group;
     static readonly Dictionary<IntPtr, Quarry> _all = new();
     const float Hearing = 16f;
 
-    internal static bool Fighting => On.Value && _all.Values.Any(q => q.Mood == Mood.Hunting && q.E.Alive);
+    internal static bool Fighting => On.Value && _all.Values.Any(q => q.Mood == Mood.Hunting && !q.Lost && q.E.Alive);
 
     // For the minimap.
     internal static IEnumerable<(Vector3 at, Color colour)> Known => On.Value && Dots.Value && _errors < 3 ? _all.Values.Where(q => q.Known && q.E.Alive).Select(q => (q.At, Tint(q.Mood))) : Enumerable.Empty<(Vector3, Color)>();
@@ -34,6 +34,7 @@ internal static class Track
         On = c.Bind("Tracking", "Enabled", true, "Creatures you spot keep a small mark over their head.");
         Edges = c.Bind("Tracking", "OffScreenWarnings", true, "A faint arrow toward creatures out of view that are suspicious of you, fighting you or very close.");
         Dots = c.Bind("Tracking", "MinimapDots", true, "Show tracked creatures on the minimap.");
+        Always = c.Bind("Tracking", "AlwaysShow", false, "Keep marks up the whole time. Off, a creature that hasn't noticed you shows its mark for a few seconds and stays on the minimap only.");
         Range = c.Bind("Tracking", "Range", 60f, new ConfigDescription("How far away you can spot something, in meters.", new AcceptableValueRange<float>(15f, 120f)));
         Memory = c.Bind("Tracking", "Seconds", 20f, new ConfigDescription("How long you keep track of something after losing sight of it.", new AcceptableValueRange<float>(3f, 120f)));
         Strength = c.Bind("Tracking", "Opacity", .6f, new ConfigDescription("How strongly the marks show.", new AcceptableValueRange<float>(.15f, 1f)));
@@ -57,21 +58,32 @@ internal static class Track
         if (!show) { if (hero == null || !On.Value) Clear(); return; }
         if (_root == null) Build();
         if (Time.time >= _nextCheck) { _nextCheck = Time.time + .1f; Check(hero, cam); }
-        Draw(cam);
+        // The camera moves after this. Placing the marks right before the picture is made keeps them from trailing behind it.
+        if (_late == null) { _late = (Canvas.WillRenderCanvases)(Action)Late; Canvas.add_preWillRenderCanvases(_late); }
+        _live = Time.frameCount; if (Time.frameCount - _lateFrame > 3) Draw(cam, Time.deltaTime);
+    }
+    static Canvas.WillRenderCanvases _late; static int _lateFrame = -99, _live = -1;
+
+    static void Late()
+    {
+        if (_errors >= 3) return; int now = Time.frameCount; bool first = now != _lateFrame; _lateFrame = now; if (_live != now) return;
+        try { var cam = Sight.View; if (cam != null) Draw(cam, first ? Time.deltaTime : 0f); } catch (Exception e) { _log.LogError(e); _errors++; }
     }
 
     static void Check(Hero hero, Camera cam)
     {
-        Sight.Scan(); var eye = cam.transform.position; var me = hero.Coords; var looks = new List<Quarry>();
+        Sight.Scan(); _round++; var eye = cam.transform.position; var me = hero.Coords; var looks = new List<Quarry>();
         foreach (var e in Sight.Creatures)
         {
             if (!e.Alive) continue; var n = e.Npc; var at = n.Coords; float far = Vector3.Distance(at, me);
             _all.TryGetValue(n.Pointer, out var q);
-            if (far > Range.Value * 1.25f || n.IsHeroSummon || n.IsUnconscious || !n.IsPreyAnimal && n.AntagonismToHero != Antagonism.Hostile) { if (q != null) q.SeenAt = q.SensedAt = -99f; continue; }
+            if (far > Range.Value * 1.25f || n.IsHeroSummon || n.IsUnconscious || !n.IsPreyAnimal && n.AntagonismToHero != Antagonism.Hostile) continue;
             if (q == null) _all[n.Pointer] = q = new Quarry { E = e };
-            q.E = e; var ai = n.NpcAI; var mood = n.IsPreyAnimal ? Mood.Prey : Mood.Unaware;
+            q.Turn = _round; q.Lost = false; q.E = e; var ai = n.NpcAI; var mood = n.IsPreyAnimal ? Mood.Prey : Mood.Unaware;
             if (ai != null) { if (ai.InCombat && !n.IsPreyAnimal) mood = Mood.Hunting; else if (ai.InAlert) mood = Mood.Wary; }
-            if (mood != q.Mood) { if (mood > q.Mood) q.Pulse = 1f; if (mood == Mood.Hunting) q.SensedAt = Time.time; q.Mood = mood; }
+            // They waver between moods. Growing calmer has to last before the mark changes, growing wilder shows at once.
+            if (mood >= q.Mood) q.CalmAt = Time.time; else if (Time.time - q.CalmAt < 1.5f) mood = q.Mood;
+            if (mood != q.Mood) { if (mood > q.Mood) q.Pulse = 1f; if (mood >= Mood.Wary) { q.SensedAt = Time.time; if (mood > q.Mood) q.NewsAt = Time.time; } q.Mood = mood; }
             bool near = far < Hearing; if (near && !q.Near) q.SensedAt = Time.time; q.Near = near;
             var v = cam.WorldToViewportPoint(e.Middle);
             if (far <= Range.Value && v.z > 0f && v.x > .02f && v.x < .98f && v.y > .02f && v.y < .98f) looks.Add(q); else { q.InSight = false; q.Looked = 0f; }
@@ -80,13 +92,15 @@ internal static class Track
         for (int i = 0; i < Mathf.Min(6, looks.Count); i++)
         {
             var q = looks[_turn++ % looks.Count]; q.InSight = Sight.InView(eye, q.E.Middle, q.E.Root) || Sight.InView(eye, q.E.Npc.Coords + Vector3.up * (q.E.Npc.Height * .9f), q.E.Root);
-            if (!q.InSight) { q.Looked = 0f; continue; }
+            if (q.InSight) q.ClearAt = Time.time; else { if (Time.time - q.ClearAt > .6f) q.Looked = 0f; else q.InSight = true; continue; }      // a branch in the way for a moment is not cover
             q.Looked += .1f * Mathf.Max(1f, looks.Count / 6f); if (q.Looked < .25f) continue;      // a glimpse is not enough
             q.SeenAt = Time.time; if (q.Known) continue;
-            q.Known = true; q.Pulse = 1f; if (Time.time > _said) { _said = Time.time + 5f; _log.LogInfo($"Spotted {q.E.Npc.Name}, {q.Mood}, {Vector3.Distance(me, q.E.Npc.Coords):0} m"); }
+            q.Known = true; q.Pulse = 1f; q.NewsAt = Time.time; if (Time.time > _said) { _said = Time.time + 5f; _log.LogInfo($"Spotted {q.E.Npc.Name}, {q.Mood}, {Vector3.Distance(me, q.E.Npc.Coords):0} m"); }
         }
         foreach (var (key, q) in _all.ToArray())
         {
+            // Too far, gone, or no longer an enemy: let go of it, whatever it was up to.
+            if (q.Turn != _round) { q.Lost = true; q.Known = q.InSight = q.Near = false; q.SeenAt = q.SensedAt = -99f; q.Mood = q.Mood == Mood.Prey ? Mood.Prey : Mood.Unaware; }
             if (q.Known && (Time.time - q.SeenAt > Memory.Value && q.Mood != Mood.Hunting)) q.Known = false;
             if (!q.E.Alive || !q.Known && q.Alpha <= 0f && q.EdgeAlpha <= 0f && Time.time - q.SensedAt > 6f && !q.Near && q.Mood < Mood.Wary) Drop(key, q);
         }
@@ -95,9 +109,9 @@ internal static class Track
     static void Drop(IntPtr key, Quarry q) { q.Mark?.Destroy(); q.Edge?.Destroy(); _all.Remove(key); }
     static void Clear() { foreach (var (k, q) in _all.ToArray()) Drop(k, q); }
 
-    static void Draw(Camera cam)
+    static void Draw(Camera cam, float dt)
     {
-        float unit = 1080f / Screen.height, dt = Time.deltaTime; var middle = new Vector2(Screen.width, Screen.height) * unit / 2f; int edges = 0;
+        float unit = 1080f / Screen.height; var middle = new Vector2(Screen.width, Screen.height) * unit / 2f; int edges = 0;
         foreach (var q in _all.Values.OrderByDescending(q => q.Mood))
         {
             if (!q.E.Alive) continue; var n = q.E.Npc; q.At = n.Coords; var head = n.Head; float top = q.At.y + n.Height; if (head != null) top = Mathf.Max(top, head.position.y + .25f);
@@ -105,7 +119,7 @@ internal static class Track
             var p = cam.WorldToScreenPoint(over); bool inside = p.z > 0f && p.x > 0f && p.x < Screen.width && p.y > 0f && p.y < Screen.height;
             q.Pulse = Mathf.MoveTowards(q.Pulse, 0f, dt * 1.6f); var c = Tint(q.Mood);
 
-            float left = q.Mood == Mood.Hunting ? 1f : Mathf.Clamp01((Memory.Value - (Time.time - q.SeenAt)) / 3f), want = q.Known && inside ? Strength.Value * (q.InSight ? 1f : .5f) * left : 0f;
+            float left = q.Mood == Mood.Hunting ? 1f : Mathf.Clamp01((Memory.Value - (Time.time - q.SeenAt)) / 3f), news = Always.Value || q.Mood == Mood.Hunting ? 1f : Mathf.Clamp01((5f - (Time.time - q.NewsAt)) / 1.5f), want = q.Known && inside ? news * Strength.Value * (q.InSight ? 1f : .5f) * left : 0f;
             q.Alpha = Mathf.MoveTowards(q.Alpha, want, dt * 2.5f);
             if (q.Alpha > 0f && inside)
             {
@@ -115,7 +129,7 @@ internal static class Track
             else q.Mark?.Hide();
 
             // Out of view: only what matters. Something very close shows briefly, something that is onto you stays.
-            float edge = 0f; if (Edges.Value && !inside && q.Mood != Mood.Prey && edges < 5) edge = q.Mood == Mood.Hunting ? .85f : q.Mood == Mood.Wary ? .6f : .45f * Mathf.Clamp01((5f - (Time.time - q.SensedAt)) / 2f);
+            float edge = 0f; if (Edges.Value && !inside && !q.Lost && q.Mood != Mood.Prey && edges < 5) edge = q.Mood == Mood.Hunting ? .85f : (q.Mood == Mood.Wary ? .6f : .45f) * Mathf.Clamp01((5f - (Time.time - q.SensedAt)) / 2f);
             if (edge > 0f) edges++;
             q.EdgeAlpha = Mathf.MoveTowards(q.EdgeAlpha, edge * Strength.Value, dt * 2f);
             if (q.EdgeAlpha > 0f)
