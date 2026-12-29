@@ -13,7 +13,7 @@ aB^""]###^^^8###, ##@^^^"Y                                    =qg#####g_    ,@
      8P`         P"                                ```"`            """"`            '``
 
 ============================================================================================
-                   B L U N D E R Q O L   1.0.0
+                   B L U N D E R Q O L   1.0.1
         quality of life for Tainted Grail: The Fall of Avalon
 ============================================================================================
 
@@ -30,12 +30,12 @@ aB^""]###^^^8###, ##@^^^"Y                                    =qg#####g_    ,@
 
 ============================================================================================
 
-  KEYS  (also shown in the top left corner of the game)
+  KEYS
 
-    B       Backpack                  F6      Hide or show the list of keys
-    U       Character                 F7      Minimap and clock
-    K       Skills                    F9      Sell by Filter, at a shop
-    L       Cursor for the quest list F10     All combat text settings
+    B       Backpack                      F7      Minimap and clock
+    U       Character                     F9      Sell by Filter, at a shop
+    K       Skills                        F10     All combat text settings
+    L       Cursor for the quest list
 
   SETTINGS
 

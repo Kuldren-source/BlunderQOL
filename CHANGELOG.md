@@ -1,5 +1,10 @@
 # Changes
 
+## 1.0.1
+
+- The live portrait should no longer fill the mod loader's window with red text
+- The list of keys in the corner is gone. The keys are on the BlunderQOL page, under Keybinds
+
 ## 1.0.0
 
 First version: Avalon Clock and Avalon Combat Text in one mod, plus fast travel.

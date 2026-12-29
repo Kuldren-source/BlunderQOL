@@ -15,9 +15,9 @@ namespace BlunderQOL;
 [BepInDependency("avaloncombattext", BepInDependency.DependencyFlags.SoftDependency)]
 public partial class Main : BasePlugin
 {
-    internal const string Version = "1.0.0";
+    internal const string Version = "1.0.1";
     internal static ManualLogSource L;
-    internal static bool Clock, Text, Travel, Bags, XP, Tracking, Face, Tasks, Help;
+    internal static bool Clock, Text, Travel, Bags, XP, Tracking, Face, Tasks;
 
     partial void Extras();
 
@@ -33,7 +33,6 @@ public partial class Main : BasePlugin
         Tracking = Part("Tracking", null, (c, l) => { Track.Load(c, l); AddComponent<TrackBehaviour>(); });
         Face = Part("Portrait", null, (c, l) => { Portrait.Load(c, l); AddComponent<PortraitBehaviour>(); });
         Tasks = Part("Quests", null, (c, l) => { Quests.Load(c, l); AddComponent<QuestsBehaviour>(); });
-        Help = Part("Hints", null, (c, l) => { Hints.Load(c, l); AddComponent<HintsBehaviour>(); });
         try { ModList.Write(Version); } catch (Exception e) { L.LogWarning("Not listed in the game's Mod Manager: " + e.Message); }
         try { Options.Install(); AddComponent<OptionsBehaviour>(); }
         catch (Exception e) { L.LogError("Settings will not appear in the game's Other tab: " + e); }

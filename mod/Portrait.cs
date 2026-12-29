@@ -117,10 +117,10 @@ internal static class Portrait
         var from = mine ? World.Only<GameCamera>().MainCamera : Mirror.Cam; if (from == null) return;
         _mine = mine; _body = body; _bodyId = body.Pointer; _madeAt = Time.unscaledTime; _ready = false; _aimed = false; _nextLayers = 0f; _world = false;
         _head = body.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => { var n = t.name.ToLowerInvariant(); return n == "head" || n.EndsWith(":head") || n.EndsWith("_head"); });
-        if (_tex == null) { _tex = new RenderTexture(384, 384, 24, RenderTextureFormat.ARGB32) { hideFlags = HideFlags.HideAndDontSave }; _tex.Create(); }
+        if (_tex == null) { _tex = new RenderTexture(384, 384, 24, RenderTextureFormat.ARGB32) { name = "BlunderPortrait", hideFlags = HideFlags.HideAndDontSave }; _tex.Create(); }
         _camGo = new GameObject("BlunderQOLPortrait") { hideFlags = HideFlags.HideAndDontSave }; UnityEngine.Object.DontDestroyOnLoad(_camGo);
         _cam = _camGo.AddComponent<Camera>(); _cam.enabled = false; int mask = from.cullingMask; _cam.CopyFrom(from); _cam.enabled = false; var hd = from.GetComponent<HDAdditionalCameraData>(); var data = _camGo.AddComponent<HDAdditionalCameraData>(); hd.CopyTo(data);
-        data.allowDynamicResolution = false; data.allowDeepLearningSuperSampling = false; data.allowFidelityFX2SuperResolution = false; data.antialiasing = HDAdditionalCameraData.AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+        try { Mirror.Plain(data); } catch (Exception e) { Windows.Warn("the small camera's settings", e); } data.allowDynamicResolution = false; data.allowDeepLearningSuperSampling = false; data.allowFidelityFX2SuperResolution = false; data.antialiasing = HDAdditionalCameraData.AntialiasingMode.SubpixelMorphologicalAntiAliasing;
         data.clearColorMode = HDAdditionalCameraData.ClearColorMode.Color; data.backgroundColorHDR = new Color(.02f, .017f, .014f, 1f);
         _cam.allowDynamicResolution = false; _cam.usePhysicalProperties = false; _cam.fieldOfView = 24f; _cam.nearClipPlane = .1f; _cam.farClipPlane = 25f; _cam.rect = new Rect(0, 0, 1, 1); _cam.targetTexture = _tex; _cam.aspect = 1f; _cam.cullingMask = mask;
         _log.LogInfo($"Portrait films {(mine ? "the hero" : "the figure")}, head {(_head == null ? "not found" : _head.name)}");
@@ -169,7 +169,7 @@ internal static class Portrait
         _group = _root.AddComponent<CanvasGroup>(); _group.blocksRaycasts = false; _group.interactable = false; _group.alpha = 0f;
         var box = new GameObject("box") { hideFlags = HideFlags.HideAndDontSave }; box.transform.SetParent(_root.transform, false); _box = box.AddComponent<RectTransform>(); _box.anchorMin = _box.anchorMax = Vector2.zero;
         Pic(Wisps.Puff(1), new Color(0f, 0f, 0f, .75f), 22f); Pic(Art.Plain, new Color(.04f, .034f, .028f, 1f), 0f);
-        var g = new GameObject("live") { hideFlags = HideFlags.HideAndDontSave }; g.transform.SetParent(_box, false); _pic = g.AddComponent<RawImage>(); _pic.raycastTarget = false; if (_tex == null) { _tex = new RenderTexture(384, 384, 24, RenderTextureFormat.ARGB32) { hideFlags = HideFlags.HideAndDontSave }; _tex.Create(); } _pic.texture = _tex; _pic.enabled = false; Fill(_pic.rectTransform, -2f);
+        var g = new GameObject("live") { hideFlags = HideFlags.HideAndDontSave }; g.transform.SetParent(_box, false); _pic = g.AddComponent<RawImage>(); _pic.raycastTarget = false; if (_tex == null) { _tex = new RenderTexture(384, 384, 24, RenderTextureFormat.ARGB32) { name = "BlunderPortrait", hideFlags = HideFlags.HideAndDontSave }; _tex.Create(); } _pic.texture = _tex; _pic.enabled = false; Fill(_pic.rectTransform, -2f);
         var edge = Art.Make("portraitshade", 96, (x, y) => new Color(1f, 1f, 1f, Mathf.Pow(Mathf.Clamp01(Mathf.Max(Mathf.Abs(x), Mathf.Abs(y)) * .6f + Mathf.Sqrt(x * x + y * y) * .4f), 3.5f)));
         Pic(edge, new Color(.02f, .015f, .01f, .8f), -2f); _hurt = Pic(edge, Color.clear, -2f); _rim = Pic(XPBar.Rim, Color.white, 1f); _rim.type = Image.Type.Sliced; _rim.pixelsPerUnitMultiplier = 1.3f;
     }

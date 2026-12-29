@@ -24,7 +24,7 @@ Quality of life for Tainted Grail: The Fall of Avalon, in one mod. Turn each par
 
 Open your inventory and click **BlunderQOL**, next to Character and Quests. Every part of the mod is there, and so are its keys. The same settings are in the game's settings under **Other**, below Credits.
 
-These are the default keys. They also show in the top left corner while you play, until you press F6.
+These are the default keys.
 
 | Key | What it does |
 | --- | --- |
@@ -32,7 +32,6 @@ These are the default keys. They also show in the top left corner while you play
 | U | Character |
 | K | Skills |
 | L | Cursor for the quest list |
-| F6 | Show or hide the list of keys |
 | F9 | Sell by Filter, at a shop's sell page |
 | F7 | Show or hide the minimap and clock. Shift+F7 changes when they show, Ctrl+F7 moves them. |
 | F10 | All combat text settings, with a live preview |

@@ -144,7 +144,6 @@ internal static partial class Options
         if (Main.Tasks) keys.Items.Add(Key("Cursor for the Quest List", Quests.Key));
         if (Main.Clock) keys.Items.Add(Key("Minimap and Clock", AvalonClock.Plugin.Key, Clock));
         if (Main.Text) keys.Items.Add(Key("All Combat Text Settings", AvalonCombatText.Plugin.MenuKey));
-        if (Main.Help) { keys.Items.Add(Key("Show or Hide the Key List", Hints.Key)); keys.Items.Insert(0, Toggle("Key List in the Top Left Corner", Hints.On)); }
         if (keys.Items.Count > 0) all.Add(keys);
         Extra(all); return all;
     }

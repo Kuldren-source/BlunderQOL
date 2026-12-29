@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework><LangVersion>latest</LangVersion><Nullable>disable</Nullable><NoWarn>MSB3277;CS0436;CS1701;CS1702</NoWarn>
-    <AssemblyName>BlunderQOL</AssemblyName><Version>1.0.0</Version><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>BlunderQOL</AssemblyName><Version>1.0.1</Version><AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PathMap>$(MSBuildProjectDirectory)=/BlunderQOL</PathMap><DebugType>none</DebugType>
     <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences><CheckEolTargetFramework>false</CheckEolTargetFramework>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies><GenerateDependencyFile>false</GenerateDependencyFile>

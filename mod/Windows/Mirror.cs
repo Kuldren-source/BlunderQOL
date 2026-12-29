@@ -17,6 +17,15 @@ namespace BlunderQOL;
 internal static class Mirror
 {
     const int Layer = 5;     // the game puts the figure and its gear on this layer
+    // The game's own passes after post-processing draw with the depth of the whole screen, which doesn't fit a small picture: an error for every frame. A figure needs none of them.
+    internal static void Plain(HDAdditionalCameraData d)
+    {
+        var over = d.renderingPathCustomFrameSettingsOverrideMask; var mask = d.customRenderingSettings ? over.mask : default; var set = d.m_RenderingPathCustomFrameSettings;
+        foreach (var f in new[] { FrameSettingsField.CustomPass, FrameSettingsField.AfterPostprocess, FrameSettingsField.CustomPostProcess }) { mask[(uint)f] = true; set.SetEnabled(f, false); }
+        over.mask = mask; d.renderingPathCustomFrameSettingsOverrideMask = over; d.m_RenderingPathCustomFrameSettings = set; d.customRenderingSettings = true;
+        var now = d.m_RenderingPathCustomFrameSettings; _log.LogInfo($"Small camera: custom passes {now.IsEnabled(FrameSettingsField.CustomPass)}, late objects {now.IsEnabled(FrameSettingsField.AfterPostprocess)}, override {d.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)FrameSettingsField.CustomPass]}");
+    }
+
     static ManualLogSource _log; static HeroRenderer _figure; static VHeroRenderer _view; static GameObject _camGo; static Camera _cam, _main; static RenderTexture _tex;
     static bool _shown, _open, _failed, _hidLayer, _window, _held; static Vector3 _front, _local; static Quaternion _stance; static float _zoom = 1f, _since;
 
@@ -62,11 +71,12 @@ internal static class Mirror
             var grab = _figure.TryGetElement<GameCameraUIOverride>(); if (grab != null) grab.Discard();
             _hidLayer = (_main.cullingMask & (1 << Layer)) != 0; if (_hidLayer) _main.cullingMask &= ~(1 << Layer);
             FindView();
-            _tex = new RenderTexture(800, 1040, 24, RenderTextureFormat.ARGB32) { hideFlags = HideFlags.HideAndDontSave }; _tex.Create();
+            _tex = new RenderTexture(800, 1040, 24, RenderTextureFormat.ARGB32) { name = "BlunderFigure", hideFlags = HideFlags.HideAndDontSave }; _tex.Create();
             _camGo = new GameObject("BlunderQOLMirror") { hideFlags = HideFlags.HideAndDontSave }; UnityEngine.Object.DontDestroyOnLoad(_camGo);
             _cam = _camGo.AddComponent<Camera>(); _cam.enabled = false; _cam.CopyFrom(_main);
             var mine = _camGo.AddComponent<HDAdditionalCameraData>(); hd.CopyTo(mine);
             mine.volumeLayerMask = volumes; mine.allowDynamicResolution = false; mine.allowDeepLearningSuperSampling = false; mine.allowFidelityFX2SuperResolution = false;
+            try { Plain(mine); } catch (Exception e) { Windows.Warn("the small camera's settings", e); }
             mine.antialiasing = HDAdditionalCameraData.AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             mine.clearColorMode = HDAdditionalCameraData.ClearColorMode.Color; mine.backgroundColorHDR = new Color(.012f, .012f, .014f, 1f);
             _cam.cullingMask = mask | (1 << Layer); _cam.allowDynamicResolution = false; _cam.usePhysicalProperties = false; _cam.fieldOfView = 26f; _cam.nearClipPlane = .1f; _cam.farClipPlane = 60f;
