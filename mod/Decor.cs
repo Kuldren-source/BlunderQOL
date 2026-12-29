@@ -34,17 +34,18 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.VFX;
 
 namespace BlunderQOL;
 
 // The viking hearth. In a home of your own the game's decor mode gets one more spot, and the hearth is the piece that goes there.
-// It burns the game's own upgraded bonfire at one end and its cooking pot at the other; the stone and timber around them are ours.
+// It burns the game's own upgraded bonfire, with one of its cauldrons hung over it for looks; the stone and timber around them are ours.
 // The spot is never saved. Only plain numbers are: which home has a hearth, where it stands, and where that home's front door is.
 // The map icon of a home you own takes you inside.
 internal static class Decor
 {
     const string Flame = "24ca35bcbb7064b4785b92da79015c9b", Pot = "1d380415fb6bdab41815ec57e89e0c9e", Bare = "a928563a2779fcd42a322ee1912ff9c1", Cooking = "Housing:FurnitureType:Cooking"; const int Upgraded = 2;
-    static readonly string[] Regions = { "CampaignMap_HOS", "CampaignMap_Cuanacht", "CampaignMap_Forlorn" };
+    internal static readonly string[] Regions = { "CampaignMap_HOS", "CampaignMap_Cuanacht", "CampaignMap_Forlorn" };
 
     // Homes whose front door is known from the game's files. Others are learned by walking in.
     static readonly (string Scene, int Region, Vector3 Door, string Name)[] Homes = { ("Interior_SeacoastMansion", 0, new(-2264.1f, 52.4f, -3195.86f), "Seaside Mansion"), ("Interior_HOS_HeroHome_FishingVillage", 0, new(-2401.2f, 45.2f, -3716.1f), "Home") };
@@ -52,11 +53,11 @@ internal static class Decor
 
     internal static ConfigEntry<bool> On;
     static ManualLogSource _log; static int _errors; static float _nextLook, _entered, _told = -99f; static string _scene, _say, _wasIn, _outIn; static IntPtr _whose; static int _seenFrame; static bool _steady, _home, _hooked, _searched, _lit, _anyOut, _given; static Vector3 _out;
-    static GameObject _spots, _body, _shell; static FurnitureSlot _slot; static Vector3 _at; static Quaternion _turn; static readonly HashSet<IntPtr> _hearthChoices = new(); static IntPtr _tended; static float _seenAt; static Location _pot; static bool _potSet;
+    static GameObject _spots, _body, _shell; static FurnitureSlot _slot; static Vector3 _at; static Quaternion _turn; static readonly HashSet<IntPtr> _hearthChoices = new(); static IntPtr _tended; static float _seenAt; static Location _pot; static bool _potSet; static readonly HashSet<IntPtr> _low = new();
     static int _going; static float _goUntil, _arrived; static GameObject _root; static CanvasGroup _group; static TextMeshProUGUI _text;
 
     static ContextualFacts Facts => World.Services?.Get<GameplayMemory>()?.Context("BlunderQOL");
-    static float Get(string k) => Facts?.Get<float>(k, 0f) ?? 0f;
+    internal static float Get(string k) => Facts?.Get<float>(k, 0f) ?? 0f;
     static void Set(string k, float v) => Facts?.Set<float>(k, v, new Il2CppReferenceArray<IModel>(0));
     static int Id(string s) { unchecked { uint h = 2166136261; foreach (char c in s) h = (h ^ c) * 16777619; return (int)(h & 0x7FFFFF); } }      // fits a float exactly
     static string Here => "h" + Id(_scene) + ".";
@@ -76,7 +77,7 @@ internal static class Decor
         var hero = Hero.Current; bool live = On.Value && hero != null && !hero.HasBeenDiscarded && hero.HeroItems != null && World.Services != null;
         if (!live) { _home = false; _scene = null; } else if (Time.unscaledTime >= _nextLook) { _nextLook = Time.unscaledTime + (_home && _given && Time.unscaledTime - _entered < 15f && !_steady ? .05f : .25f); Look(hero); if (_home) Tend(hero); }
         var f = _slot?._spawnedFurniture; if (f != null && !f.HasBeenDiscarded && !f.MarkedNotSaved) f.MarkedNotSaved = true;
-        Travelling(hero, live);
+        Travelling(hero, live); if (live) HomeMark.Tick(_log);
         bool news = live && Time.unscaledTime - _told < 7f && XPBar.HudShown(); if (!news) { if (_group != null) _group.alpha = 0f; return; }
         if (_root == null) Build(); _group.alpha = 1f; _text.text = _say;
     }
@@ -91,7 +92,7 @@ internal static class Decor
         if (name != _scene || hero.Pointer != _whose)
         {
             if (_whose != hero.Pointer) { _anyOut = false; _wasIn = null; } else if (_home) { _wasIn = _scene; if (_given && !_lit) Say("The hearth stays behind. It will be here when you come back"); }
-            _scene = name; _whose = hero.Pointer; _entered = Time.unscaledTime; _home = _searched = _lit = _given = _potSet = _steady = false; _slot = null; _pot = null; _tended = IntPtr.Zero; _body = null; if (_spots != null) UnityEngine.Object.Destroy(_spots); _spots = null;
+            _scene = name; _whose = hero.Pointer; _entered = Time.unscaledTime; _low.Clear(); _home = _searched = _lit = _given = _potSet = _steady = false; _slot = null; _pot = null; _tended = IntPtr.Zero; _body = null; if (_spots != null) UnityEngine.Object.Destroy(_spots); _spots = null;
         }
         float here = Time.unscaledTime - _entered; if (here < 1f && !down) return;
         if (!s.IsAdditiveScene)
@@ -141,7 +142,7 @@ internal static class Decor
         var l = t.SpawnLocation(at, new Il2CppSystem.Nullable<Quaternion>(turn), new Il2CppSystem.Nullable<Vector3>(Vector3.one), null, null, new Il2CppSystem.Nullable<Scene>(), -1); l.MarkedNotSaved = true; return l;
     }
 
-    // Where a hearth of 4 by 1.6 meters fits: the picked place first, otherwise the nearest open floor around the decor table.
+    // Where a hearth of 2.1 by 1.6 meters fits: the picked place first, otherwise the nearest open floor around the decor table.
     static bool Find()
     {
         if (Places.TryGetValue(_scene, out var p) && Room(p.At, p.Turn)) { _at = p.At; _turn = Quaternion.Euler(0f, p.Turn, 0f); return true; }
@@ -157,10 +158,10 @@ internal static class Decor
 
     static bool Room(Vector3 at, float turn)
     {
-        var r = Quaternion.Euler(0f, turn, 0f); var hits = Physics.OverlapBox(at + Vector3.up * 1.2f, new Vector3(2.12f, .95f, .88f), r, ~0, QueryTriggerInteraction.Ignore); int n = 0;
+        var r = Quaternion.Euler(0f, turn, 0f); var hits = Physics.OverlapBox(at + Vector3.up * 1.2f, new Vector3(1.18f, .95f, .88f), r, ~0, QueryTriggerInteraction.Ignore); int n = 0;
         foreach (var h in hits) { if (h == null || h.transform.root == Hero.Current?.ParentTransform?.root) continue; n++; if (n <= 3 && _scene != null && Places.ContainsKey(_scene)) _log.LogInfo($"In the way of the hearth: {h.name} on layer {h.gameObject.layer}"); }
         if (n > 0) return false;
-        foreach (var q in new[] { new Vector3(-2f, .6f, -1.3f), new(2f, .6f, -1.3f), new(0f, .6f, -1.3f), new(-1.9f, .6f, .7f), new(1.9f, .6f, .7f) }) { if (!Physics.Raycast(at + r * q, Vector3.down, out var hit, 1f, ~0, QueryTriggerInteraction.Ignore) || Mathf.Abs(hit.point.y - at.y) > .15f) return false; }
+        foreach (var q in new[] { new Vector3(-1f, .6f, -1.3f), new(1f, .6f, -1.3f), new(0f, .6f, -1.3f), new(-1f, .6f, .7f), new(1f, .6f, .7f) }) { if (!Physics.Raycast(at + r * q, Vector3.down, out var hit, 1f, ~0, QueryTriggerInteraction.Ignore) || Mathf.Abs(hit.point.y - at.y) > .15f) return false; }
         return true;
     }
 
@@ -236,10 +237,10 @@ internal static class Decor
             if (_lit) { _lit = false; Set(Here + "on", 0f); _log.LogInfo("Hearth taken down"); }
             if (World.Any<FurnitureSlotOverviewUI>() == null) { if (_body != null) UnityEngine.Object.Destroy(_body); _body = null; if (!Gone(_pot)) _pot.Discard(); _pot = null; } return;
         }
-        Raise(); if (!_lit) { _lit = true; if (Get(Here + "on") == 0f) { Set(Here + "on", 1f); Say("Fast travel at the flame, cook at the pot"); } }
-        var from = Quaternion.Inverse(_turn) * (hero.Coords - _at); HearthBody.Solid(_body, Mathf.Abs(from.x) > 2.35f || Mathf.Abs(from.z) > 1.15f);      // not while you stand where it goes up
+        Raise(); if (!_lit) { _lit = true; if (Get(Here + "on") == 0f) { Set(Here + "on", 1f); Say("Fast travel, rest and cook at the flame"); } }
+        var from = Quaternion.Inverse(_turn) * (hero.Coords - _at); HearthBody.Solid(_body, Mathf.Abs(from.x) > 1.4f || Mathf.Abs(from.z) > 1.15f);      // not while you stand where it goes up
 
-        if (Gone(fire)) return; if (fire.Pointer != _tended) { _tended = fire.Pointer; _seenAt = 0f; }
+        if (Gone(fire)) return; if (fire.Pointer != _tended) { _tended = fire.Pointer; _seenAt = 0f; _low.Clear(); }
         if (_seenAt == 0f && fire.IsVisualLoaded) { _seenAt = Time.unscaledTime; _seenFrame = Time.frameCount; }
         if (fire.IsVisualLoaded && _seenAt > 0f && Time.unscaledTime - _seenAt > .1f && Time.frameCount - _seenFrame > 4)
         {
@@ -248,25 +249,46 @@ internal static class Decor
             {
                 states.ChangeState(Upgraded, true); var want = _at + _turn * new Vector3(HearthBody.FlameX, HearthBody.Bed, 0f); _log.LogInfo($"Hearth lit at {fire.Coords}, wanted {want}, state {states._state}, {(World.Any<LoadingScreenUI>() != null ? "behind the loading screen" : $"{Time.unscaledTime - _entered:0.0} s after arriving")}");
                 if (Vector3.Distance(fire.Coords, want) > .12f) { fire.MoveAndRotateTo(want, _turn, true); _log.LogInfo($"Moved the flame to {fire.Coords}"); }
-                Reach(fire, new Vector3(HearthBody.FlameX, .85f, 0f), new Vector3(1.75f, 1.6f, 1.9f), false);
+                Reach(fire, new Vector3(HearthBody.FlameX, .95f, 0f), new Vector3(2.1f, 1.8f, 1.9f));
             }
+            Low(fire);
             // The glowing shell that keeps the night's creatures off. Nothing gets in here.
             if (_shell == null || !_shell) { _shell = null; foreach (var c in fire.ViewParent.GetComponentsInChildren<Transform>(true)) if (c.name == "RepellerScale") { _shell = c.gameObject; break; } }
             if (_shell != null && _shell.activeSelf) { _shell.SetActive(false); _steady = true; _log.LogInfo("Shell around the hearth off"); }
             for (int i = 0; i < 4; i++) { var burn = fire.TryGetElement<LocationStateChangeElement>(); if (burn == null || burn.HasBeenDiscarded) break; burn.Discard(); }      // a bonfire burns out after some hours, a hearth doesn't
         }
-        if (Gone(_pot)) { _pot = Put(Template(Pot), _at + _turn * new Vector3(HearthBody.PotX - .21f, 0f, .32f), _turn); _potSet = false; }
+        if (Gone(_pot)) { _pot = Put(Template(Pot), _at + _turn * PotFrom, _turn); _potSet = false; }
         else if (!_potSet && _pot.IsVisualLoaded)
         {
-            _potSet = true; foreach (var c in _pot.ViewParent.GetComponentsInChildren<Transform>(true)) if (c.name.StartsWith("Prefab_Prop_Grill_01") || c.name.StartsWith("Prop_Deco_")) c.gameObject.SetActive(false); else if (c.name.StartsWith("Prefab_Prop_Cauldron")) _log.LogInfo($"Pot hangs at {Quaternion.Inverse(_turn) * (c.position - _at)}, wanted ({HearthBody.PotX}, 0.95, -0.02)");
-            Reach(_pot, new Vector3(HearthBody.PotX, .85f, 0f), new Vector3(1.8f, 1.6f, 1.9f), true);
+            // Only the cauldron stays of the game's cooking spot. You cook at the flame, so there is nothing to touch on the pot.
+            _potSet = true; Transform pot = null; foreach (var c in _pot.ViewParent.GetComponentsInChildren<Transform>(true)) if (c.name.StartsWith("Prefab_Prop_Cauldron")) { pot = c; break; }
+            if (pot == null) { _log.LogWarning("No pot over the flame"); return; }
+            for (int i = 0; i < pot.parent.childCount; i++) { var c = pot.parent.GetChild(i); if (c != pot) c.gameObject.SetActive(false); }
+            foreach (var c in _pot.ViewParent.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+            var want = _at + _turn * PotFrom; if (Vector3.Distance(_pot.Coords, want) > .03f) { _log.LogInfo($"Pot came up at {_pot.Coords}, moved to {want}"); _pot.MoveAndRotateTo(want, _turn, true); }
+            _log.LogInfo($"Pot hangs at {Quaternion.Inverse(_turn) * (pot.position - _at)}, wanted ({HearthBody.PotX}, {HearthBody.PotY}, -0.02)");
+        }
+    }
+
+    static Vector3 PotFrom => new(HearthBody.PotX - .21f, HearthBody.PotY - .95f, .32f);      // from the hearth's middle to the corner the game's cooking spot is measured from
+
+    // Keeps the fire below the pot. The game's own fires are sized with these same settings. The bed is at .27 and the pot's bottom at 1.13, and this fire's whole picture is .85 tall.
+    static void Low(Location fire)
+    {
+        foreach (var v in fire.ViewParent.GetComponentsInChildren<VisualEffect>(true))
+        {
+            if (v == null || !v.HasFloat("FireSize") || !_low.Add(v.Pointer)) continue; float was = v.GetFloat("FireSize");
+            v.SetFloat("FireSize", .55f); if (v.HasVector2("FireScale")) v.SetVector2("FireScale", new Vector2(1.35f, 1.2f));
+            if (v.HasFloat("SmokeSpawnRate")) v.SetFloat("SmokeSpawnRate", 0f); if (v.HasVector2("Lifetime Min/Max")) v.SetVector2("Lifetime Min/Max", new Vector2(.2f, .5f));      // no smoke or sparks through the pot
+            if (v.HasFloat("DistortionSize")) v.SetFloat("DistortionSize", .5f); if (v.HasVector3("DistortionSpawn Position")) v.SetVector3("DistortionSpawn Position", new Vector3(0f, .3f, 0f));
+            _log.LogInfo($"Flame {v.name} in {v.transform.parent?.name} set from {was} to {v.GetFloat("FireSize")}, scale {v.transform.lossyScale.y:0.00}");
         }
     }
 
     // The game's own touch boxes end inside the stone. Stretched, they reach a hand past it.
-    static void Reach(Location l, Vector3 middle, Vector3 size, bool outer)
+    static void Reach(Location l, Vector3 middle, Vector3 size)
     {
-        foreach (var b in l.ViewParent.GetComponentsInChildren<BoxCollider>(true)) if (b.name == "InteractionCollider") { var t = b.transform; if (outer && b.gameObject.layer != 29) continue; b.center = t.InverseTransformPoint(_at + _turn * middle); var k = t.lossyScale; b.size = new Vector3(size.x / k.x, size.y / k.y, size.z / k.z); t.rotation = _turn; b.center = t.InverseTransformPoint(_at + _turn * middle); return; }
+        foreach (var b in l.ViewParent.GetComponentsInChildren<BoxCollider>(true)) if (b.name == "InteractionCollider") { var t = b.transform; b.center = t.InverseTransformPoint(_at + _turn * middle); var k = t.lossyScale; b.size = new Vector3(size.x / k.x, size.y / k.y, size.z / k.z); t.rotation = _turn; b.center = t.InverseTransformPoint(_at + _turn * middle); return; }
         _log.LogWarning($"Nothing to touch on {l.DisplayName}");
     }
 

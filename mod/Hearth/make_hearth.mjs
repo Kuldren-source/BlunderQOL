@@ -1,5 +1,5 @@
 // Builds the viking hearth: hearth.bin (mesh), its textures, and a preview picture. Usage: node make_hearth.mjs <preview.png> [<folder with other stone and wood textures> <folder for the result>]
-// Meters, y up, front is -z, x to the right. 4.0 long, 1.6 deep, 2.1 high. Flame zone on the left, cooking zone on the right.
+// Meters, y up, front is -z, x to the right. 2.1 long, 1.6 deep, 2.1 high. One fire bed with a pot hung over it from the beam.
 import fs from 'fs'; import zlib from 'zlib'; import path from 'path'; import { fileURLToPath } from 'url'; import { dec, size, enc } from './pngio.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 let seed = 7; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, rr = (a, b) => a + (b - a) * rnd();
@@ -57,20 +57,19 @@ function course(ax, a, b, at, y0, y1, th, { min = .17, max = .36, m = STONE, gap
     const s = [th + rr(-.012, .014), y1 - y0 - .008, q - p - .01], c = [at, (y0 + y1) / 2, (p + q) / 2]; box(m, ax === 'x' ? [c[2], c[1], c[0]] : c, ax === 'x' ? [s[2], s[1], s[0]] : s, { ch, jit, tile: 1.3 }); p = q;
   }
 }
-const X0 = -1.93, X1 = 1.93, Z = .73, W = .24, MID = -.1, NICHE = [.72, 1.42], BED = .25;
+const X0 = -.99, X1 = .99, Z = .73, W = .24, P = .86, BED = .25;
 // Footing, walls and capstones
 for (const z of [-Z, Z]) course('x', X0 - .07, X1 + .07, z, 0, .1, .2, { min: .28, max: .5 }); for (const x of [X0, X1]) course('z', -Z + .06, Z - .06, x, 0, .1, .2, { min: .28, max: .45 });
 for (const [y0, y1] of [[.09, .2], [.2, .3], [.3, .405]]) {
-  course('x', X0 + .02, X1 - .02, -Z + W / 2, y0, y1, W, { gap: NICHE }); course('x', X0 + .02, X1 - .02, Z - W / 2, y0, y1, W);
-  course('z', -Z + W, Z - W, X1 - W / 2 - .02, y0, y1, W); course('z', -Z + W, Z - W, X0 + W / 2 + .02, y0, y1, W); course('z', -Z + W, Z - W, MID, y0, y1, .26);
+  course('x', X0 + .02, X1 - .02, -Z + W / 2, y0, y1, W); course('x', X0 + .02, X1 - .02, Z - W / 2, y0, y1, W);
+  course('z', -Z + W, Z - W, X1 - W / 2 - .02, y0, y1, W); course('z', -Z + W, Z - W, X0 + W / 2 + .02, y0, y1, W);
 }
-for (const z of [-Z + W / 2, Z - W / 2]) course('x', X0 - .01, X1 + .01, z, .4, .515, W + .05, { min: .26, max: .44, jit: .014, ch: .03 }); for (const x of [X0 + W / 2 + .01, X1 - W / 2 - .01, MID]) course('z', -Z + W + .03, Z - W - .03, x, .4, .515, W + .06, { min: .24, max: .4, jit: .014, ch: .03 });
-// The dark behind the joints, and the mouth of the wood store
-for (const [a, b] of [[X0 + .04, NICHE[0]], [NICHE[1], X1 - .04]]) box(DARK, [(a + b) / 2, .25, -Z + W / 2], [b - a, .44, W - .03], { ch: .004 }); box(DARK, [0, .25, Z - W / 2], [X1 - X0 - .08, .44, W - .03], { ch: .004 });
-for (const x of [X0 + W / 2 + .02, X1 - W / 2 - .02, MID]) box(DARK, [x, .25, 0], [W - .03, .44, 2 * Z - .1], { ch: .004 }); box(DARK, [1.07, .24, -.33], [.8, .4, .04], { ch: .004 }); box(DARK, [1.07, .095, -.55], [.72, .02, .42], { ch: .004 });
-for (let r = 0; r < 3; r++) for (let i = 0; i < 6 - r; i++) { const x = 1.07 + (i - (5 - r) / 2) * .112, y = .155 + r * .09, z = -.72 + rr(0, .05), q = .049 + rr(-.006, .004); tube(WOOD, [[x + rr(-.01, .01), y, z], [x + rr(-.01, .01), y + rr(-.006, .006), -.38]], q, { n: 9, capM: PALE }); }
-// Fire beds
-for (const [a, b] of [[X0 + W, MID - .13], [MID + .13, X1 - W]]) {
+for (const z of [-Z + W / 2, Z - W / 2]) course('x', X0 - .01, X1 + .01, z, .4, .515, W + .05, { min: .26, max: .44, jit: .014, ch: .03 }); for (const x of [X0 + W / 2 + .01, X1 - W / 2 - .01]) course('z', -Z + W + .03, Z - W - .03, x, .4, .515, W + .06, { min: .24, max: .4, jit: .014, ch: .03 });
+// The dark behind the joints
+for (const z of [-1, 1]) box(DARK, [0, .25, z * (Z - W / 2)], [X1 - X0 - .08, .44, W - .03], { ch: .004 });
+for (const x of [X0 + W / 2 + .02, X1 - W / 2 - .02]) box(DARK, [x, .25, 0], [W - .03, .44, 2 * Z - .1], { ch: .004 });
+// Fire bed
+for (const [a, b] of [[X0 + W, X1 - W]]) {
   const nx = 26, nz = 18, id = [], za = -Z + W - .02, zb = Z - W + .02, hh = []; for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) hh.push(BED - .02 + .035 * rnd()); const H = (i, j) => hh[Math.max(0, Math.min(nx, i)) * (nz + 1) + Math.max(0, Math.min(nz, j))];
   for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const x = a + (b - a) * i / nx, z = za + (zb - za) * j / nz; id.push(vert([x, H(i, j), z], norm([-(H(i + 1, j) - H(i - 1, j)) * 9, 1, -(H(i, j + 1) - H(i, j - 1)) * 9]), [x / .7, z / .7])); }
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) quad(COAL, id[i * (nz + 1) + j], id[(i + 1) * (nz + 1) + j], id[(i + 1) * (nz + 1) + j + 1], id[i * (nz + 1) + j + 1]);
@@ -78,14 +77,14 @@ for (const [a, b] of [[X0 + W, MID - .13], [MID + .13, X1 - W]]) {
   for (const z of [za + .015, zb - .015]) for (const [y0, y1, sh] of [[.24, .32, 0], [.32, .4, .08]]) course('x', a - sh * .5, b, z, y0, y1, .05, { min: .15, max: .19, m: BRICK, jit: .003, ch: .008 }); for (const x of [a + .012, b - .012]) for (const [y0, y1] of [[.24, .32], [.32, .4]]) course('z', za, zb, x, y0, y1, .05, { min: .15, max: .19, m: BRICK, jit: .003, ch: .008 });
 }
 // Timber frame
-const POSTS = [-1.8, MID, 1.8], BY = 1.92;
+const POSTS = [-P, P], BY = 1.92;
 for (const x of POSTS) {
   box(KNOT, [x, 1.27, 0], [.17, 1.52, .17], { ch: .014, strip: true, along: 1 }); box(WOOD, [x, 2.055, 0], [.235, .07, .235], { ch: .022, along: 0 }); box(STONE, [x, .53, 0], [.3, .06, .3], { ch: .02, jit: .01 });
   for (const y of [.64, 1.36]) { box(IRON, [x, y, 0], [.19, .055, .19], { ch: .006 }); for (const s of [-1, 1]) for (const d of [-.05, .05]) { rivet([x + d, y, .095 * s], [0, 0, s]); rivet([x + .095 * s, y, d], [s, 0, 0]); } }
-  for (const s of [-1, 1]) if (Math.abs(x + s) < 1.95) { const a = [x + s * .07, 1.44], b = [x + s * .42, 1.86], L = Math.hypot(b[0] - a[0], b[1] - a[1]); box(WOOD, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0], [.085, L + .06, .1], { M: rotZ(-Math.atan2(b[0] - a[0], b[1] - a[1])), ch: .012, along: 1 }); }
+  for (const s of [-Math.sign(x)]) { const a = [x + s * .07, 1.44], b = [x + s * .42, 1.86], L = Math.hypot(b[0] - a[0], b[1] - a[1]); box(WOOD, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0], [.085, L + .06, .1], { M: rotZ(-Math.atan2(b[0] - a[0], b[1] - a[1])), ch: .012, along: 1 }); }
 }
-box(WOOD, [0, BY, 0], [4.0 - .34, .17, .16], { ch: .016, along: 0, tile: .9 });
-for (const x of [-1.42, -.98, -.52, .32, .85, 1.42]) { box(IRON, [x, BY, 0], [.055, .19, .18], { ch: .006 }); for (const s of [-1, 1]) for (const d of [-.05, .05]) rivet([x, BY + d, .09 * s], [0, 0, s]); }
+box(WOOD, [0, BY, 0], [2 * P + .06, .17, .16], { ch: .016, along: 0, tile: .9 });
+for (const x of [-.56, 0, .56]) { box(IRON, [x, BY, 0], [.055, .19, .18], { ch: .006 }); for (const s of [-1, 1]) for (const d of [-.05, .05]) rivet([x, BY + d, .09 * s], [0, 0, s]); }
 // Wolf heads at both ends of the beam: a flat carving with raised parts on each side
 const HEAD = [[-.02, -.085], [.05, -.1], [.1, -.075], [.15, -.085], [.235, -.095], [.265, -.075], [.25, -.05], [.2, -.045], [.155, -.03], [.2, -.012], [.262, -.008], [.285, .02], [.28, .05], [.25, .062], [.2, .06], [.165, .085], [.13, .115], [.1, .12], [.06, .175], [.045, .12], [-.02, .1]];
 function plate(m, poly, sx, ox, oy, th) {
@@ -96,51 +95,41 @@ function plate(m, poly, sx, ox, oy, th) {
     for (let i = 0; i < n; i++) { const j = (i + 1) % n, d = [P2[j][1] - P2[i][1], -(P2[j][0] - P2[i][0])], nn = norm([sx * d[0], d[1], 0]), nb = norm([nn[0], nn[1], s]); const q = p => [p[0] + (cen[0] - p[0]) * .1, p[1] + (cen[1] - p[1]) * .1]; const A = vert([...w(q(P2[i])), s * th / 2], nb, [0, i * .1]), B = vert([...w(q(P2[j])), s * th / 2], nb, [0, i * .1 + .1]), C = vert([...w(P2[j]), s * th * .3], nn, [.05, i * .1 + .1]), D = vert([...w(P2[i]), s * th * .3], nn, [.05, i * .1]), E = vert([...w(P2[j]), 0], nn, [.1, i * .1 + .1]), F = vert([...w(P2[i]), 0], nn, [.1, i * .1]); quad(m, A, B, C, D); quad(m, D, C, E, F); } }
 }
 for (const s of [-1, 1]) {
-  const ox = s * 1.8, O = (x, y, z) => [ox + s * (x + .02), BY + y, z]; plate(WOOD, HEAD.map(p => [p[0] + .02, p[1]]), s, ox, BY, .15);
+  const ox = s * P, O = (x, y, z) => [ox + s * (x + .02), BY + y, z]; plate(WOOD, HEAD.map(p => [p[0] + .02, p[1]]), s, ox, BY, .15);
   for (const z of [-1, 1]) {
     tube(WOOD, arc(O(.125, .062, z * .07), .03, 0, Math.PI * 2, 12, inXY), .009, { n: 6, cap: false }); tube(IRON, [O(.125, .062, z * .066), O(.125, .062, z * .088)], [.018, .01], { n: 8 });
     tube(WOOD, [O(.27, .03, z * .05), O(.22, .032, z * .077), O(.17, .03, z * .08), O(.1, .0, z * .08), O(.03, .02, z * .08)], [.008, .012, .013, .013, .008], { n: 6 }); tube(WOOD, arc(O(.05, -.03, z * .075), .034, -.5, 4.6, 12, inXY), [...Array(13)].map((_, i) => .012 - i * .0006), { n: 6 });
     for (const [x, y, l] of [[.245, -.008, -.03], [.215, -.012, -.02], [.19, -.016, -.018], [.24, -.052, .024], [.21, -.048, .018]]) tube(BONE, [O(x, y, z * .045), O(x + .004, y + l, z * .048)], [.009, .001], { n: 5 });
   }
 }
-// Cords and charms on the flame side
-for (const x of [-1.3, -.72]) for (let i = 0; i < 4; i++) tube(BONE, arc([x + i * .017, BY, 0], .118, 0, Math.PI * 2, 16, (a, b) => inYZ(a * .86, b * .92)), .009, { n: 5, cap: false });
+// Cords and charms, clear of the pot
+for (const x of [-.34, .28]) for (let i = 0; i < 4; i++) tube(BONE, arc([x + i * .017, BY, 0], .118, 0, Math.PI * 2, 16, (a, b) => inYZ(a * .86, b * .92)), .009, { n: 5, cap: false });
 const cord = (a, b, sag, z) => Array.from({ length: 13 }, (_, i) => { const t = i / 12; return [a + (b - a) * t, 1.83 - sag * 4 * t * (1 - t), z]; });
 const RUNES = { o: [[0, .1, -.5, .45], [0, .1, .5, .45], [-.5, .45, 0, .9], [.5, .45, 0, .9], [0, .1, -.4, -.5], [0, .1, .4, -.5]], r: [[-.3, -.6, -.3, .7], [-.3, .7, .3, .35], [.3, .35, -.3, .05], [-.3, .05, .35, -.6]], a: [[-.2, -.6, -.2, .7], [-.2, .7, .35, .35], [-.2, .3, .35, -.05]], d: [[-.25, -.6, -.25, .7], [-.25, .35, .3, .05], [.3, .05, -.25, -.25]], x: [[-.4, -.5, .4, .5], [-.4, .5, .4, -.5]], k: [[-.25, -.6, -.25, .7], [-.25, 0, .35, .45], [-.25, 0, .35, -.45]], t: [[0, -.6, 0, .7], [0, .7, -.4, .3], [0, .7, .4, .3]] };
 function rune(m, r, c, s, M, th, side = -1) { for (const [a, b, d, e] of RUNES[r]) { const L = Math.hypot(d - a, e - b) * s, an = -Math.atan2(d - a, e - b); box(m, add(c, put(M, [(a + d) / 2 * s * -side, (b + e) / 2 * s, 0])), [th, L + th * .6, .008], { M: mm(M, rotZ(an * -side)), ch: .002 }); } }
-for (const [a, b, z] of [[-1.62, -1.0, -.09], [-.92, -.28, -.09]]) {
-  const c = cord(a, b, .1, z); tube(BONE, c, .006, { n: 5 });
-  [2, 4, 6, 8, 10].forEach((k, i) => { const p = c[k], L = rr(.05, .14), y = p[1] - L; tube(BONE, [p, [p[0], y, z]], .0035, { n: 4 });
+for (const [a, b, z] of [[-.77, -.36, -.09], [.36, .77, -.09]]) {
+  const c = cord(a, b, .05, z); tube(BONE, c, .006, { n: 5 });
+  [2, 6, 10].forEach((k, i) => { const p = c[k], L = rr(.05, .14), y = p[1] - L; tube(BONE, [p, [p[0], y, z]], .0035, { n: 4 });
     if (i % 2) { box(PALE, [p[0], y - .06, z], [.062, .115, .018], { ch: .008, jit: .004, tile: .5 }); rune(DARK, 'radkx'[i], [p[0], y - .06, z - .01], .055, ident, .006); }
     else tube(PALE, Array.from({ length: 6 }, (_, j) => [p[0] + .03 * Math.sin(j / 5 * 1.5), y - j * .026, z]), [.012, .017, .016, .012, .007, .001], { n: 7 }); });
 }
 // The runestone
-for (const [x, z, hgt, w, ry, rs] of [[-.42, .42, .88, .3, -.14, 'raa']]) {
+for (const [x, z, hgt, w, ry, rs] of [[.52, .42, .88, .3, -.14, 'raa']]) {
   const y0 = .22, M = mm(rotY(ry), rotX(z < 0 ? -.05 : .04)), at = (a, b, c) => add([x, y0, z], put(M, [a, b, c])), rows = 9, cols = 14, id = [], lean = rr(-.03, .03), wob = Array.from({ length: cols }, () => rr(.92, 1.08));
   const R = t => (t < .7 ? 1 - .12 * t : (1 - .12 * .7) * Math.sqrt(Math.max(0, 1 - ((t - .7) / .3) ** 2)) * .92 + .02);
   for (let i = 0; i <= rows; i++) { const t = i / rows, q = R(t); for (let j = 0; j <= cols; j++) { const a = j / cols * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), e = .55, ex = Math.sign(c) * Math.abs(c) ** e, ez = Math.sign(s) * Math.abs(s) ** e, k = wob[j % cols] * (1 + .03 * Math.sin(i * 2 + j)); const p = [ex * w / 2 * q * k + lean * t, t * hgt, ez * .075 * (.55 + .45 * q)]; id.push(vert(at(...p), norm(put(M, [c * .6 * (Math.abs(c) ** .8), t > .7 ? (t - .7) * 3 : .05, s])), [a / 6.28 * .8 + x, t * hgt / 1.1 + z])); } }
   for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) quad(STONE, id[i * (cols + 1) + j], id[(i + 1) * (cols + 1) + j], id[(i + 1) * (cols + 1) + j + 1], id[i * (cols + 1) + j + 1]);
   [...rs].forEach((r, i) => { const n = rs.length, lo = z < 0 ? .52 : .42, yy = hgt * (.86 - (i + .5) / n * (.86 - lo)), sz = Math.min(.125, hgt * (.86 - lo) / n * .72); for (const s of [-1, 1]) rune(RUNE, r, at(lean * yy / hgt, yy, s * .078), sz, M, .013, s); });
 }
-// Offering bowl, cutting board, tools
-lathe(DARK, [-1.7, .515, -.62], [[.0, 0], [.06, 0], [.1, .035], [.13, .08], [.135, .12], [.122, .12], [.11, .085], [.06, .05], [0, .045]]); lathe(PALE, [-1.7, .515, -.62], [[.112, .095], [0, .096]]);
-for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, M = mm(rotY(-a), rotZ(.35)); box(RUNE, [-1.7 + .1225 * Math.cos(a), .515 + .062, -.62 + .1225 * Math.sin(a)], [.006, .032, .008], { M: mm(M, rotX(i % 2 ? .6 : -.6)), ch: .001 }); }
-box(PALE, [1.56, .53, -.6], [.42, .026, .24], { M: rotY(.12), ch: .008, along: 0, tile: .6 }); box(IRON, [1.58, .547, -.6], [.2, .006, .03], { M: rotY(.5), ch: .001 }); box(WOOD, [1.455, .551, -.667], [.09, .018, .024], { M: rotY(.5), ch: .005 });
-tube(WOOD, [[1.86, .52, .42], [1.8, 1.15, .1]], .014, { n: 7 }); box(IRON, [1.865, .56, .44], [.05, .1, .13], { ch: .012, M: rotX(-.45) });
-// Spit rack at the back with hanging tools
-for (const x of [.2, 1.5]) { for (const d of [-.13, .13]) tube(IRON, [[x + d, .5, .56], [x, 1.06, .56]], .011, { n: 6 }); for (const d of [-1, 1]) tube(IRON, arc([x, 1.1, .56], .038, -Math.PI / 2, -Math.PI / 2 + d * 1.5, 6, inXY), .009, { n: 6 }); }
-tube(IRON, [[.08, 1.085, .56], [1.68, 1.085, .56]], .011, { n: 7 }); tube(IRON, [[.08, 1.085, .56], [.08, .98, .56], [.02, .98, .56]], .01, { n: 6 });
-const hook = (x, L) => { tube(IRON, [...arc([x, 1.085, .56], .02, 2.6, -1.3, 6, inYZ), [x, 1.0, .56], [x, 1.07 - L, .56]], .0055, { n: 5 }); return 1.07 - L; };
-for (const [x, k] of [[.36, 0], [.47, 1], [.58, 0], [1.24, 2], [1.32, 2], [1.4, 3]]) { const y = hook(x, .16 + .03 * k); if (k === 0) tube(IRON, arc([x + .03, y, .56], .03, Math.PI, Math.PI * 2.1, 8, inXY), [...Array(9)].map((_, i) => .0065 - i * .0005), { n: 5 }); else if (k === 1) for (const d of [-.02, 0, .02]) tube(IRON, [[x, y + .02, .56], [x + d, y, .56], [x + d, y - .08, .56]], .004, { n: 5 }); else { tube(WOOD, [[x, y + .06, .56], [x, y - .05, .56]], .009, { n: 6 }); lathe(k === 2 ? WOOD : IRON, [x, y - .1, .56], [[.002, 0], [.02, .01], [.027, .03], [.02, .052], [.002, .058]], 10); } }
-// Cooking crane on the right post, and the chain for the pot
-const PX = .95; tube(IRON, [[1.7, .98, -.02], [1.7, 1.8, -.02]], .017, { n: 8 }); for (const y of [1.02, 1.74]) box(IRON, [1.715, y, 0], [.06, .035, .1], { ch: .005 });
-box(IRON, [(1.7 + PX - .06) / 2, 1.735, -.02], [1.7 - PX + .06, .03, .022], { ch: .004 }); tube(IRON, Array.from({ length: 12 }, (_, i) => { const t = i / 11; return [1.7 - .52 * Math.sin(t * Math.PI / 2), 1.2 + .52 * (1 - Math.cos(t * Math.PI / 2)), -.02]; }), .012, { n: 7 });
-tube(IRON, Array.from({ length: 26 }, (_, i) => { const a = i / 25 * 9, r = .085 - i * .0027; return [1.52 + r * Math.cos(a), 1.6 + r * Math.sin(a), -.02]; }), .008, { n: 6 });
+// Offering bowl
+lathe(DARK, [X0 + .23, .515, -.62], [[.0, 0], [.06, 0], [.1, .035], [.13, .08], [.135, .12], [.122, .12], [.11, .085], [.06, .05], [0, .045]]); lathe(PALE, [X0 + .23, .515, -.62], [[.112, .095], [0, .096]]);
+for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, M = mm(rotY(-a), rotZ(.35)); box(RUNE, [X0 + .23 + .1225 * Math.cos(a), .515 + .062, -.62 + .1225 * Math.sin(a)], [.006, .032, .008], { M: mm(M, rotX(i % 2 ? .6 : -.6)), ch: .001 }); }
+// The chain for the pot, and its handle. LIFT is how far the pot hangs above the game's own cooking station.
+const PX = 0, LIFT = .2;
 const link = (x, y, z, flat) => { const p = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * 6.2832, u = .016 * Math.cos(a), v = .027 * Math.sin(a) + (Math.sin(a) > 0 ? .008 : -.008); p.push(flat ? [x + u, y + v, z] : [x, y + v, z + u]); } tube(IRON, p, .0058, { n: 5, cap: false }); };
-for (let i = 0; i < 6; i++) link(PX, 1.7 - i * .05, -.02, i % 2); tube(IRON, [[PX, 1.42, -.02], ...arc([PX, 1.4, -.02], .025, 1.6, -2.6, 8, inXY)], .007, { n: 6 });
-tube(IRON, Array.from({ length: 17 }, (_, i) => { const a = i / 16 * Math.PI; return [PX - .29 * Math.cos(a), 1.3 + .13 * Math.sin(a), -.02]; }), .008, { n: 6 });
-// Strap over the middle wall, chest in the left end
-for (const s of [-1, 1]) { box(IRON, [MID, .3, s * (Z + .014)], [.075, .43, .014], { ch: .003 }); for (const y of [.16, .3, .44]) rivet([MID, y, s * (Z + .02)], [0, 0, s]); box(IRON, [MID, .522, s * (Z - .13)], [.075, .014, .3], { ch: .003 }); }
+for (let i = 0; i < 4; i++) link(PX, 1.81 - i * .05, -.02, i % 2); tube(IRON, [[PX, 1.635, -.02], ...arc([PX, 1.42 + LIFT - .02, -.02], .025, 1.6, -2.6, 8, inXY)], .007, { n: 6 });
+tube(IRON, Array.from({ length: 17 }, (_, i) => { const a = i / 16 * Math.PI; return [PX - .29 * Math.cos(a), 1.3 + LIFT + .13 * Math.sin(a), -.02]; }), .008, { n: 6 });
+// Chest in the left end
 for (let i = 0; i < 4; i++) box(WOOD, [X0 - .025, .145 + i * .092, 0], [.07, .088, .75], { ch: .008, along: 2 }); for (const z of [-.33, -.12, .12, .33]) { box(IRON, [X0 - .06, .285, z], [.01, .38, .04], { ch: .002 }); for (const y of [.14, .24, .42]) rivet([X0 - .064, y, z], [-1, 0, 0]); } box(IRON, [X0 - .068, .335, 0], [.022, .1, .085], { ch: .008 }); box(DARK, [X0 - .08, .33, 0], [.004, .035, .012], { ch: .001 }); box(WOOD, [X0 - .045, .47, 0], [.09, .03, .79], { ch: .008, along: 2 });
 
 // ---- Textures, all seamless ----
@@ -167,13 +156,13 @@ console.log(`${V.length} points, ${tris} triangles, size ${sub(hi, lo).map(v => 
 
 // ---- Preview. The two fires and the pot are the game's own, so here they are only stand-ins. ----
 if (process.argv[2] && process.argv[2] !== '-') {
-  lathe(IRON, [PX, .93, -.02], [[0, 0], [.17, .02], [.28, .1], [.32, .2], [.29, .33], [.26, .38], [.3, .41], [.27, .41], [.24, .37], [.0, .36]], 28);
-  for (const [cx, n] of [[-1, 8], [PX, 7]]) for (let i = 0; i < n; i++) { const a = i / n * 6.28 + .3; tube(WOOD, [[cx + .42 * Math.cos(a), .27, .34 * Math.sin(a)], [cx + .06 * Math.cos(a), .27 + .2, .05 * Math.sin(a)]], .04, { n: 7, capM: PALE }); }
-  const Wd = 1500, Hd = 860, SSA = 2, w = Wd * SSA, h = Hd * SSA, zb = new Float32Array(w * h).fill(1e9), col = new Float32Array(w * h * 3); const eye = [-2.7, 2.35, -4.3], at = [.02, .88, 0], f = norm(sub(at, eye)), r = norm(cross([0, 1, 0], f)), u = cross(f, r), F = h * 1.32;
+  lathe(IRON, [PX, .93 + LIFT, -.02], [[0, 0], [.17, .02], [.28, .1], [.32, .2], [.29, .33], [.26, .38], [.3, .41], [.27, .41], [.24, .37], [.0, .36]], 28);
+  for (const [cx, n] of [[0, 8]]) for (let i = 0; i < n; i++) { const a = i / n * 6.28 + .3; tube(WOOD, [[cx + .42 * Math.cos(a), .27, .34 * Math.sin(a)], [cx + .06 * Math.cos(a), .27 + .2, .05 * Math.sin(a)]], .04, { n: 7, capM: PALE }); }
+  const Wd = 1500, Hd = 860, SSA = 2, w = Wd * SSA, h = Hd * SSA, zb = new Float32Array(w * h).fill(1e9), col = new Float32Array(w * h * 3); const eye = [-1.75, 1.9, -3.5], at = [.0, 1.0, 0], f = norm(sub(at, eye)), r = norm(cross([0, 1, 0], f)), u = cross(f, r), F = h * 1.32;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 3, v = 1 - Math.hypot((x / w - .5) * 1.1, y / h - .5) * .9; col[i] = .045 * v; col[i + 1] = .043 * v; col[i + 2] = .036 * v; }
   const lin = v => (v / 255) ** 2.2, tx = (n, a, b) => { const t = TEX[n], x = ((Math.floor(a * t.w) % t.w) + t.w) % t.w, y = ((Math.floor(b * t.h) % t.h) + t.h) % t.h, i = (y * t.w + x) * 3; return [t.d[i], t.d[i + 1], t.d[i + 2]]; };
   const MT = [['stone', [1, 1, 1]], ['wood', [1, 1, 1]], ['knot', [1, 1, 1]], [null, [.05, .05, .055], .5], ['coal', [1, 1, 1]], [null, [.1, .3, .4]], ['wood', [2.2, 2.05, 1.7]], ['stone', [1.25, .62, .42]], ['stone', [.1, .1, .1]], ['wood', [3, 2.8, 2.4]], [null, [.12, .03, .01]]];
-  const L = [{ p: [-1, .75, -.05], c: [2.6, 1.7, 1.0], s: .25 }, { p: [-1, 1.15, 0], c: [.35, .7, 1.2], s: .3 }, { p: [PX, .5, -.15], c: [2.4, 1.15, .4], s: .2 }], sun = norm([-.5, .75, -.7]);
+  const L = [{ p: [0, .6, -.05], c: [2.6, 1.7, 1.0], s: .25 }, { p: [0, .8, -.1], c: [.35, .7, 1.2], s: .3 }, { p: [PX, .5, -.15], c: [1.2, .6, .2], s: .2 }], sun = norm([-.5, .75, -.7]);
   const pv = V.map(p => { const d = sub(p, eye); const z = dot(d, f); return [w / 2 + dot(d, r) / z * F, h / 2 - dot(d, u) / z * F, z]; });
   const lit = (P, n, alb, spec) => { const c = [0, 0, 0], sd = Math.max(0, dot(n, sun)), up = .5 + .5 * n[1], ao = .45 + .55 * cl(P[1] / .5), E = norm(sub(eye, P)); for (let k = 0; k < 3; k++) c[k] += alb[k] * (sd * [.95, .92, .85][k] + up * ao * [.36, .38, .42][k] + .08); for (const l of L) { const d = sub(l.p, P), D = dot(d, d), q = norm(d), nd = Math.max(0, dot(n, q)) / (D + l.s), H = norm(add(q, E)), sp = Math.max(0, dot(n, H)) ** 24 * spec / (D + l.s); for (let k = 0; k < 3; k++) c[k] += l.c[k] * (alb[k] * nd * .55 + sp * .25); } const H = norm(add(sun, E)); const sp = Math.max(0, dot(n, H)) ** 30 * spec; return c.map(v => v + sp * .5); };
   T.forEach((t, m) => { const [tn, tint, spec = .06] = MT[m]; for (let q = 0; q < t.length; q += 3) {
@@ -184,7 +173,7 @@ if (process.argv[2] && process.argv[2] !== '-') {
       const ka = wa / A[2] * z, kb = wb / B[2] * z, kc = wc / C[2] * z, I = (g, k) => g[a][k] * ka + g[b][k] * kb + g[c][k] * kc, P = [I(V, 0), I(V, 1), I(V, 2)], uv = [I(U, 0), I(U, 1)]; let n = norm([I(N, 0), I(N, 1), I(N, 2)]); if (tn && tn !== 'coal') { const g = tx(tn + '_n', ...uv).map(v => v / 127.5 - 1); n = norm(add(add(mul(Tn, g[0]), mul(Bn, g[1])), mul(n, g[2]))); }
       const alb = tn ? tx(tn, ...uv).map((v, k) => lin(v) * tint[k]) : tint; let o2 = lit(P, n, alb, spec); if (m === EMBER) o2 = [.95, .2, .025]; if (m === RUNE) o2 = [.35, 1.5, 2.3]; col[i * 3] = o2[0]; col[i * 3 + 1] = o2[1]; col[i * 3 + 2] = o2[2]; } } });
   const flame = (c, hh, ww, inner, outer) => { const d = sub(c, eye), z = dot(d, f), cx = w / 2 + dot(d, r) / z * F, by = h / 2 - dot(d, u) / z * F, H = hh / z * F, Wf = ww / z * F; for (let y = Math.max(0, Math.floor(by - H)); y < by + Wf * .25; y++) for (let x = Math.floor(cx - Wf); x < cx + Wf; x++) { const i = y * w + x; if (zb[i] < z - .25) continue; const t = (by - y) / H, X = (x - cx) / Wf, nn = fbm(((X * .8 + 3) % 1 + 1) % 1, ((t * .9 - .2) % 1 + 1) % 1, 6, 120, 4) - .5, wd = .62 * Math.sqrt(cl(t * 5 + .5)) * (1 - cl(t)) ** .75, q = cl((wd - Math.abs(X + nn * .75 * (t + .25))) / .2), k = q * q * cl(1.25 - t) * cl((t + .15) * 6), g = cl(t * 1.5 - .1 + Math.abs(X) * .9); for (let j = 0; j < 3; j++) col[i * 3 + j] += k * (inner[j] * (1 - g) + outer[j] * g); } };
-  flame([PX, .33, -.02], .55, .42, [3, 1.5, .35], [1.6, .45, .05]); flame([-1, .33, 0], 1.0, .5, [3.2, 1.8, .6], [.35, .8, 1.9]);
+  flame([0, .33, 0], .62, .42, [3.2, 1.8, .6], [.35, .8, 1.9]);
   const glow = new Float32Array(Wd * Hd * 3), img = new Float32Array(Wd * Hd * 3); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let k = 0; k < 3; k++) img[((y >> 1) * Wd + (x >> 1)) * 3 + k] += Math.min(col[(y * w + x) * 3 + k], 6) / 4; for (let i = 0; i < img.length; i++) glow[i] = Math.max(0, img[i] - 1); for (let pass = 0; pass < 3; pass++) for (const [st, len, cnt] of [[3, Wd, Hd], [Wd * 3, Hd, Wd]]) for (let l = 0; l < cnt; l++) for (let k = 0; k < 3; k++) { const b0 = (st === 3 ? l * Wd * 3 : l * 3) + k, src = Float32Array.from({ length: len }, (_, i) => glow[b0 + i * st]), R = 9; let s = 0; for (let i = -R; i < len; i++) { if (i + R < len) s += src[i + R]; if (i - R - 1 >= 0) s -= src[i - R - 1]; if (i >= 0) glow[b0 + i * st] = s / (2 * R + 1); } }
   const d = new Uint8Array(Wd * Hd * 3); for (let i = 0; i < d.length; i++) { const v = (img[i] + glow[i] * .7) * 1.25; d[i] = 255 * cl((v * (2.51 * v + .03)) / (v * (2.43 * v + .59) + .14)) ** (1 / 2.2); } fs.writeFileSync(process.argv[2], enc(Wd, Hd, d));
 }

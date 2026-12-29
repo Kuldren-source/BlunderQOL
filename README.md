@@ -16,7 +16,7 @@ Quality of life for Tainted Grail: The Fall of Avalon, in one mod. Turn each par
 - **Deposit by filter**: at your stash, tick qualities and kinds and put them all away at once. Ammo, meals, potions and buffs stay with you. Selling by filter leaves ammo alone too.
 - **Crafting counts**: each ingredient shows how much is in your bags and how much is in your stash.
 - **Mining and Woodcutting**: two new skills that rise as you gather. One more ore or two more wood at each of 25, 50, 70 and 100, with nearby veins on the minimap, faster restocking logs and a chance of double ore along the way. Levels are kept in your save.
-- **The Viking Hearth**: in a home you own, put it down in decor mode at the decor table. Fast travel, rest and stash at the flame, cook at the pot. The home's map icon takes you inside
+- **The Viking Hearth**: in a home you own, put it down in decor mode at the decor table. Fast travel, rest, stash and cook at the flame. A home you own has a gold glow on the map, and its icon takes you inside
 - **Bow ring**: a small thin ring that fills around your crosshair as you draw, and turns gold when the bow is at full strength.
 - **Live portrait**: your character, filmed live, beside the health, mana and stamina bars, with the special ability's diamond at its foot. It flinches and flashes red when you're hit.
 - **XP and skill lines**: two more lines under stamina, gold for your level and purple for the skill you're using. Experience flies to the gold line as a wisp. Each line glows softly on a gain and surges on a new level. They can also sit above the compass.

@@ -15,7 +15,7 @@ namespace BlunderQOL;
 [BepInDependency("avaloncombattext", BepInDependency.DependencyFlags.SoftDependency)]
 public partial class Main : BasePlugin
 {
-    internal const string Version = "1.0.5";
+    internal const string Version = "1.0.6";
     internal static ManualLogSource L;
     internal static bool Clock, Text, Travel, Bags, XP, Tracking, Face, Tasks, Bow, Gather, Home;
 

@@ -11,7 +11,7 @@ namespace BlunderQOL;
 // The stone, timber and iron of the viking hearth. The shape and pictures come from Hearth/make_hearth.mjs.
 internal static class HearthBody
 {
-    internal const float FlameX = -1f, PotX = .95f, Bed = .27f;
+    internal const float FlameX = 0f, PotX = 0f, PotY = 1.15f, Bed = .27f;
     static Mesh _mesh; static Material[] _looks; static string _light;
     static readonly string[] Names = { "stone", "wood", "carving", "iron", "coal", "rune", "bone", "brick", "dark", "pale", "ember" };
 
@@ -19,8 +19,8 @@ internal static class HearthBody
     {
         var g = new GameObject("Viking Hearth"); g.transform.SetParent(parent, false); g.transform.SetPositionAndRotation(at, turn);
         // The beds are always solid, the walls and posts only once nobody stands in them.
-        Block(g, "Bed", new(-.98f, .125f, 0f), new(1.7f, .25f, 1.3f)); Block(g, "Bed", new(.93f, .125f, 0f), new(1.9f, .25f, 1.3f)); var walls = new GameObject("Walls"); walls.transform.SetParent(g.transform, false); walls.SetActive(false);
-        foreach (float z in new[] { -.61f, .61f }) Block(walls, "Wall", new(0f, .26f, z), new(3.95f, .52f, .3f)); foreach (float x in new[] { -1.81f, -.1f, 1.81f }) { Block(walls, "Wall", new(x, .26f, 0f), new(.3f, .52f, 1.3f)); Block(walls, "Post", new(x, 1.3f, 0f), new(.2f, 1.6f, .2f)); }
+        Block(g, "Bed", new(0f, .125f, 0f), new(1.8f, .25f, 1.3f)); var walls = new GameObject("Walls"); walls.transform.SetParent(g.transform, false); walls.SetActive(false);
+        foreach (float z in new[] { -.61f, .61f }) Block(walls, "Wall", new(0f, .26f, z), new(2f, .52f, .3f)); foreach (float x in new[] { -.86f, .86f }) { Block(walls, "Wall", new(x, .26f, 0f), new(.3f, .52f, 1.3f)); Block(walls, "Post", new(x, 1.3f, 0f), new(.2f, 1.6f, .2f)); }
         try
         {
             Ready(log); var v = new GameObject("Look"); v.transform.SetParent(g.transform, false); v.AddComponent<MeshFilter>().sharedMesh = _mesh; var r = v.AddComponent<MeshRenderer>(); r.sharedMaterials = new Il2CppReferenceArray<Material>(_looks); r.shadowCastingMode = ShadowCastingMode.On; r.receiveShadows = true;

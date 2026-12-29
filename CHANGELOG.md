@@ -1,5 +1,10 @@
 # Changes
 
+## 1.0.6
+
+- Homes you own stand out on the map: a warm gold glow around their icon. Click it to go inside
+- The Viking Hearth is half as long: one flame by the runestone, with the pot hung over it. Everything, cooking included, is at the flame
+
 ## 1.0.5
 
 - Mining and Woodcutting are skills now, up to level 100. They rise as you gather and show on the skill line and in the Skills window. At each of 25, 50, 70 and 100 a vein gives one more ore and a log gives two more wood. Miners also see nearby veins on the minimap from 25, and at 100 a vein takes one less hit and has a 1 in 10 chance of paying double. From Woodcutting 70, chopping blocks restock in half the time
