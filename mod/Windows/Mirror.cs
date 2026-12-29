@@ -39,6 +39,25 @@ internal static class Mirror
     {
         _log = l;
         new Harmony("blunderqol.mirror").Patch(AccessTools.Method(typeof(VHeroRenderer), nameof(VHeroRenderer.AfterBodyInstanceInitialized)), prefix: new HarmonyMethod(typeof(Mirror), nameof(BodyReady)));
+        try { new Harmony("blunderqol.mirror.late").Patch(AccessTools.Method(typeof(VHeroRenderer), nameof(VHeroRenderer.AfterBodyInstanceInitialized)), finalizer: new HarmonyMethod(typeof(Mirror), nameof(BodyTooSoon))); }
+        catch (Exception e) { _log.LogWarning("The inventory's figure keeps the game's own timing: " + e.Message); }
+    }
+
+    // Our figure keeps the hero's model loaded, so the inventory's own one can be there before its screen is, and the game fails to connect the two. Then it is done a moment later.
+    static VHeroRenderer _early; static float _earlyAt; static int _tries;
+    static Exception BodyTooSoon(Exception __exception, VHeroRenderer __instance) { if (__exception != null) { _early = __instance; _earlyAt = Time.unscaledTime; _tries = 0; } return null; }
+    internal static void Connect()
+    {
+        if (_early is null) return; if (!_early || _early.HasBeenDiscarded || Time.unscaledTime - _earlyAt > 3f) { if (_early && !_early.HasBeenDiscarded) _log.LogInfo($"The inventory's figure can't be turned, {_tries} tries"); _early = null; return; }
+        if (!_early.BodyLoaded || _early.BodyInstance == null || _early.GenericTarget == null) return;
+        _tries++;
+        try
+        {
+            var r = _early._rotatable; if (r == null) { r = _early.BodyInstance.GetComponent<RotatableObject>(); if (r == null) r = _early.BodyInstance.AddComponent<RotatableObject>(); _early._rotatable = r; }
+            var target = _early.GenericTarget.TryCast<HeroRenderer>(); if (target == null) { _early = null; return; }
+            target.SetupRotatableArea(r); _log.LogInfo($"The inventory's figure can be turned, after {Time.unscaledTime - _earlyAt:0.00}s"); _early = null;
+        }
+        catch { }      // its screen is still being made
     }
 
     // The game goes on to look for the inventory screen's turning area, which does not exist here.

@@ -106,6 +106,8 @@ internal static partial class Options
             all.Add(new("xp", "XP Bar", "Experience rises as a soul and feeds the bar above your compass.", true,
                 Toggle("XP Bar", XPBar.On),
                 Toggle("XP Bar: Souls Fly Up to It", XPBar.Souls),
+                Toggle("XP Bar: Purple Skill Bar under It", XPBar.SkillOn),
+                Slider("XP Bar: Seconds the Skill Bar Stays", XPBar.SkillStay, 1f, "{0:0}"),
                 Slider("XP Bar: Size", XPBar.Size, .05f, "{0:0.00}"),
                 Slider("XP Bar: Distance from Top", XPBar.Top, 1f, "{0:0}"),
                 Button("BlunderQOL_XPDemo", "XP Bar: Show the Animation when You Close This", XPBar.Demo)));

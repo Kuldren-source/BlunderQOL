@@ -14,7 +14,7 @@ Quality of life for Tainted Grail: The Fall of Avalon, in one mod. Turn each par
 - **Quest list**: your quests on the right, in groups you can fold, by main and side or by region. Get the cursor with L, then click a quest to track it. Drag the title to move the list, or click it to fold everything but the tracked quest.
 - **Will-o'-wisp**: if you want it, a golden wisp leads you to the tracked quest along real paths, leaving a trail of smoke.
 - **Live portrait**: your character, filmed live, between the special ability and the health, mana and stamina bars. It flinches and flashes red when you're hit.
-- **XP bar**: your level and percent to the next one, above the compass. New experience pops up as a toast, turns into a soul and flies into the bar.
+- **XP bar**: your level and percent to the next one, above the compass. New experience pops up as a toast, turns into a soul and flies into the bar. The skill you're using gets its own purple bar underneath while it learns, with its icon and a purple wisp.
 - **Minimap and clock**: the area around you, with the game's own map icons. The sun and moon move along its rim, the time is underneath, and a glow warns you before Wyrdnight. Unexplored places stay dark. Where the game has no map, such as caves and dungeons, it draws one as you explore.
 - **Combat text**: damage numbers over enemies with the icon of whatever did the damage, including damage over time.
 

@@ -16,7 +16,7 @@ using UnityEngine.UI;
 namespace BlunderQOL;
 
 // Experience toward the next level, above the compass. Each gain shows as a toast that turns into a soul and flies up into the bar.
-internal static class XPBar
+internal static partial class XPBar
 {
     internal static ConfigEntry<bool> On, Souls; internal static ConfigEntry<float> Size, Top;
     static ManualLogSource _log; static int _errors;
@@ -24,8 +24,8 @@ internal static class XPBar
     const float W = 460, H = 17, Hold = .6f, Flight = 1.05f, Lag = .02f, Reserve = 25; const int Tail = 20, MaxSouls = 6;
     static readonly Color Bright = Wisps.Pale, Amber = new(.80f, .55f, .20f), Gold = new(.90f, .78f, .50f);
 
-    class Soul { internal GameObject Go; internal Image[] Wisps; internal Image Core; internal TextMeshProUGUI Text, Shade; internal Vector2 From, Bend; internal float Age, Goal, Phase; internal bool Demo, Landed; }
-    class Spark { internal Image Pic; internal Vector2 At, Go; internal float Age, Life; }
+    class Soul { internal GameObject Go; internal Image[] Wisps; internal Image Core; internal TextMeshProUGUI Text, Shade; internal Vector2 From, Bend; internal float Age, Goal, Phase; internal bool Demo, Landed; internal Tones Tones = Golden; internal Skill Skill; internal Image Icon; internal float Big = 1f; }
+    class Spark { internal Tones Tones; internal Image Pic; internal Vector2 At, Go; internal float Age, Life; }
 
     static GameObject _root; static CanvasGroup _group; static RectTransform _bar; static Image _fill, _ghost, _white, _bloom, _sheen; static readonly Image[] _steam = new Image[4]; static TextMeshProUGUI _pct, _pctShade, _lvl;
     static readonly List<Soul> _souls = new(); static readonly List<Spark> _sparks = new();
@@ -43,9 +43,11 @@ internal static class XPBar
         Souls = c.Bind("XP Bar", "SoulAnimation", true, "New experience shows as a toast that flies into the bar as a soul. Off = the bar only flashes.");
         Size = c.Bind("XP Bar", "Size", 1f, new ConfigDescription("Size of the bar.", new AcceptableValueRange<float>(.6f, 2f)));
         Top = c.Bind("XP Bar", "DistanceFromTop", 10f, new ConfigDescription("Distance from the top of the screen. The compass moves down to make room.", new AcceptableValueRange<float>(0f, 60f)));
+        SkillOn = c.Bind("XP Bar", "SkillBar", true, "Shows the skill you are using in a purple bar under the experience bar, while it is earning experience.");
+        SkillStay = c.Bind("XP Bar", "SkillBarSeconds", 6f, new ConfigDescription("How long the skill bar stays after the last gain, in seconds.", new AcceptableValueRange<float>(2f, 30f)));
     }
 
-    internal static void Demo() => _demo = true;
+    internal static void Demo() { _demo = On.Value; _skillDemo = SkillsWanted; }
 
     internal static void Tick()
     {
@@ -75,20 +77,22 @@ internal static class XPBar
             if (_compass == null) { _compass = UnityEngine.Object.FindAnyObjectByType<VMapCompass>(); _content = null; _compassTop = -1f; _pushed = false; }
         }
         var hero = Hero.Current;
-        if (hero == null || hero.HasBeenDiscarded) { _hero = IntPtr.Zero; _known = false; }
-        else if (hero.Pointer != _hero) { _hero = hero.Pointer; _settle = now + 3f; _known = false; ClearSouls(); }
+        if (hero == null || hero.HasBeenDiscarded) { _hero = IntPtr.Zero; _known = false; ForgetSkills(); }
+        else if (hero.Pointer != _hero) { _hero = hero.Pointer; _settle = now + 3f; _known = false; ClearSouls(); ForgetSkills(); }
 
-        bool show = On.Value && _hero != IntPtr.Zero && now >= _settle && HudShown();
-        if (!On.Value && _pushed) PushCompass(false);
+        bool any = On.Value || SkillsWanted, show = any && _hero != IntPtr.Zero && now >= _settle && HudShown();
+        if (!any && _pushed) PushCompass(false);
         if (_root == null) { if (!show || !Numbers.Ready()) return; Build(); }
         _alpha = Mathf.MoveTowards(_alpha, show ? 1f : 0f, Time.unscaledDeltaTime * 4f); _group.alpha = _alpha;
         if (!show) return;      // experience from conversations is noticed once the HUD is back, so its soul is not missed
 
         if (now >= _nextPoll) { _nextPoll = now + .1f; Look(hero); PushCompass(true); }
         if (!_known) return;
+        if (_bar.gameObject.activeSelf != On.Value) _bar.gameObject.SetActive(On.Value);
+        TickSkills(hero, now, dt);
         if (_demo) { _demo = false; if (Souls.Value) Launch(50f, _goal, true); else Land(_goal, false); }
         for (int i = _souls.Count - 1; i >= 0; i--) if (!Fly(_souls[i], dt)) { UnityEngine.Object.Destroy(_souls[i].Go); _souls.RemoveAt(i); }
-        Draw(dt); Sparks(dt);
+        if (On.Value) Draw(dt); Sparks(dt);
     }
 
     // The game sets XP back to what is left over at each new level.
@@ -103,6 +107,7 @@ internal static class XPBar
             float gain = xp - _xp;
             if (level > _level) { gain = _need - _xp + xp; for (int l = _level + 2; l <= level; l++) gain += HeroDevelopment.RequiredExpFor(l); }
             if (level < _level || gain <= 0f) { ClearSouls(); _shown = _goal = total; }
+            else if (!On.Value) _shown = _goal = total;
             else if (Souls.Value && _souls.Count < MaxSouls) Launch(gain, total, false);
             else Land(total, true);
         }
@@ -114,20 +119,22 @@ internal static class XPBar
     static float Wide => 1080f * Screen.width / Screen.height;
     static Vector2 Tip => new(Wide / 2f + (-W / 2f + W * Mathf.Repeat(_shown, 1f)) * Size.Value, 1080f - Top.Value - H / 2f * Size.Value);
 
-    static void Launch(float gain, float goal, bool demo)
+    static void Launch(float gain, float goal, bool demo, Skill skill = null)
     {
         var from = new Vector2(Wide / 2f, 1080f * .34f); var cam = Camera.main;
-        if (!demo && _lastHit != null && cam != null && Time.unscaledTime - _lastHitAt < 4f)
+        if (!demo && (skill == null || skill.Strikes) && _lastHit != null && cam != null && Time.unscaledTime - _lastHitAt < 4f)
         {
             var p = cam.WorldToScreenPoint(_lastHit.Point); float k = 1080f / Screen.height;
             if (p.z > 0f) from = new Vector2(Mathf.Clamp(p.x * k, 140f, Wide - 140f), Mathf.Clamp(p.y * k, 160f, 800f));
         }
         from.y -= _souls.Count(s => s.Age < Hold) * 40f; float side = UnityEngine.Random.value < .5f ? -1f : 1f;
-        var g = Node("soul", _root.transform); var soul = new Soul { Go = g.gameObject, From = from, Goal = goal, Demo = demo, Phase = UnityEngine.Random.value * 6f, Wisps = new Image[Tail] };
+        var g = Node("soul", _root.transform); var soul = new Soul { Go = g.gameObject, From = from, Goal = goal, Demo = demo, Phase = UnityEngine.Random.value * 6f, Wisps = new Image[Tail], Skill = skill, Tones = skill == null ? Golden : Purple, Big = skill == null ? 1f : .75f };
         soul.Bend = new Vector2(Mathf.Lerp(from.x, Wide / 2f, .3f) + side * UnityEngine.Random.Range(120f, 240f), Mathf.Lerp(from.y, 1080f, .35f));
         for (int i = Tail - 1; i >= 0; i--) soul.Wisps[i] = Pic(g, Wisps.Puff(i), Color.clear);
         soul.Core = Pic(g, Wisps.Puff(1), Color.clear);
-        var words = $"+{Mathf.Max(1, Mathf.RoundToInt(gain)):#,0} XP"; soul.Shade = Words(g, words, 30, Color.black); soul.Text = Words(g, words, 30, Bright);
+        string much = Mathf.Max(1, Mathf.RoundToInt(gain)).ToString("#,0"), words = skill == null ? $"+{much} XP" : $"+{much} {skill.Name}"; int font = skill == null ? 30 : 22;
+        soul.Shade = Words(g, words, font, Color.black); soul.Text = Words(g, words, font, skill == null ? Bright : Purple.Pale);
+        if (skill != null) { soul.Icon = Pic(g, null, Color.clear); soul.Icon.preserveAspect = true; soul.Icon.enabled = false; soul.Icon.rectTransform.sizeDelta = Vector2.one * 30f; }
         g.SetAsLastSibling(); _souls.Add(soul); Fly(soul, 0f);
     }
 
@@ -139,8 +146,8 @@ internal static class XPBar
 
     static bool Fly(Soul s, float dt)
     {
-        s.Age += dt; float t = (s.Age - Hold) / Flight, gather = Mathf.Clamp01(s.Age / Hold), breathe = 1f + .12f * Mathf.Sin(s.Age * 11f); var end = Tip;
-        if (t >= 1f && !s.Landed) { s.Landed = true; Land(s.Goal, !s.Demo); }
+        s.Age += dt; float t = (s.Age - Hold) / Flight, gather = Mathf.Clamp01(s.Age / Hold), breathe = 1f + .12f * Mathf.Sin(s.Age * 11f); var end = s.Skill == null ? Tip : SkillTip;
+        if (t >= 1f && !s.Landed) { s.Landed = true; if (s.Skill == null) Land(s.Goal, !s.Demo); else LandSkill(s.Goal, !s.Demo); }
         for (int i = 0; i < Tail; i++)
         {
             float u = t - i * Lag * (1f + i * .05f), f = 1f - i / (float)Tail; var w = s.Wisps[i];
@@ -149,13 +156,18 @@ internal static class XPBar
             var way = Along(s, u + .012f, end) - Along(s, u - .012f, end); float moving = Mathf.Clamp01(t * 4f), old = 1f - f, sway = Mathf.Sin(s.Age * 3.4f - i * .5f + s.Phase) * (4f + 24f * old) * (i % 2 == 0 ? 1f : -1f) * Mathf.Clamp01((1f - u) * 4f) * moving;
             if (way.sqrMagnitude > .0001f) at += new Vector2(-way.y, way.x).normalized * sway;
             float spin = s.Age * 22f * (i % 2 == 0 ? 1f : -1f) + i * 47f, head = way.sqrMagnitude > .0001f ? Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg : 90f;
-            w.rectTransform.anchoredPosition = at; w.rectTransform.localEulerAngles = new Vector3(0f, 0f, Mathf.LerpAngle(spin, head, moving)); w.rectTransform.sizeDelta = new Vector2(Mathf.Lerp(62f, 84f + 46f * old, moving), Mathf.Lerp(62f, 34f + 30f * old, moving)) * breathe * gather;
-            var c = Color.Lerp(Wisps.Smoke, Wisps.Gold, f); c.a = .5f * Mathf.Sqrt(f) * gather * Mathf.Clamp01((1f - u) * 9f); w.color = c;
+            w.rectTransform.anchoredPosition = at; w.rectTransform.localEulerAngles = new Vector3(0f, 0f, Mathf.LerpAngle(spin, head, moving)); w.rectTransform.sizeDelta = new Vector2(Mathf.Lerp(62f, 84f + 46f * old, moving), Mathf.Lerp(62f, 34f + 30f * old, moving)) * breathe * gather * s.Big;
+            var c = Color.Lerp(s.Tones.Smoke, s.Tones.Mid, f); c.a = .5f * Mathf.Sqrt(f) * gather * Mathf.Clamp01((1f - u) * 9f); w.color = c;
         }
-        s.Core.rectTransform.anchoredPosition = Along(s, t, end); s.Core.rectTransform.sizeDelta = Vector2.one * 58f * breathe * gather; s.Core.rectTransform.localEulerAngles = new Vector3(0f, 0f, s.Age * 60f); var heart = Wisps.Pale; heart.a = .7f * gather * Mathf.Clamp01((1f - t) * 9f); s.Core.color = heart;
+        s.Core.rectTransform.anchoredPosition = Along(s, t, end); s.Core.rectTransform.sizeDelta = Vector2.one * 58f * breathe * gather * s.Big; s.Core.rectTransform.localEulerAngles = new Vector3(0f, 0f, s.Age * 60f); var heart = s.Tones.Pale; heart.a = .7f * gather * Mathf.Clamp01((1f - t) * 9f); s.Core.color = heart;
 
         float pop = s.Age < .16f ? Mathf.Lerp(.5f, 1.15f, s.Age / .16f) : Mathf.Lerp(1.15f, 1f, (s.Age - .16f) / .12f), fade = Mathf.Clamp01(s.Age / .1f) * Mathf.Clamp01(1f - t / .35f); var place = s.From + new Vector2(0, 34f + Mathf.Max(0f, t) * 60f);
         s.Text.rectTransform.anchoredPosition = place; s.Shade.rectTransform.anchoredPosition = place + new Vector2(1.5f, -2f); s.Text.rectTransform.localScale = s.Shade.rectTransform.localScale = Vector3.one * pop; s.Text.alpha = fade; s.Shade.alpha = fade * .85f;
+        if (s.Icon != null)      // the skill's picture rides in the heart of the wisp
+        {
+            if (!s.Icon.enabled) { var pic = IconStore.Get(s.Skill.Icon); if (pic != null) { s.Icon.sprite = pic; s.Icon.enabled = true; } }
+            s.Icon.rectTransform.anchoredPosition = Along(s, t, end); s.Icon.rectTransform.localScale = Vector3.one * pop * Mathf.Lerp(1f, .6f, t); s.Icon.color = new Color(1f, 1f, 1f, gather * Mathf.Clamp01((1f - t) * 7f));
+        }
         return t < 1f + Tail * Lag * 2f;
     }
 
@@ -192,12 +204,12 @@ internal static class XPBar
 
     static void Span(Image i, float x, float w) { i.rectTransform.anchoredPosition = new Vector2(3f + x, 0); i.rectTransform.sizeDelta = new Vector2(w, H - 6f); }
 
-    static void Burst(Vector2 at, int n, float speed)
+    static void Burst(Vector2 at, int n, float speed, Tones tones = null)
     {
         for (int i = 0; i < n && _sparks.Count < 90; i++)
         {
             float a = UnityEngine.Random.value * Mathf.PI * 2f, v = speed * UnityEngine.Random.Range(.3f, 1f);
-            _sparks.Add(new Spark { Pic = Pic(_root.transform, Wisps.Puff(i), Color.clear), At = at, Go = new Vector2(Mathf.Cos(a) * v, Mathf.Sin(a) * v * .6f - 20f), Life = UnityEngine.Random.Range(.7f, 1.4f) });
+            _sparks.Add(new Spark { Tones = tones ?? Golden, Pic = Pic(_root.transform, Wisps.Puff(i), Color.clear), At = at, Go = new Vector2(Mathf.Cos(a) * v, Mathf.Sin(a) * v * .6f - 20f), Life = UnityEngine.Random.Range(.7f, 1.4f) });
         }
     }
 
@@ -207,7 +219,7 @@ internal static class XPBar
         {
             var s = _sparks[i]; s.Age += dt; if (s.Age >= s.Life) { UnityEngine.Object.Destroy(s.Pic.gameObject); _sparks.RemoveAt(i); continue; }
             float left = 1f - s.Age / s.Life; s.At += s.Go * dt; s.Go *= 1f - 2.8f * dt; s.Go.y += 16f * dt; s.Pic.rectTransform.anchoredPosition = s.At; s.Pic.rectTransform.sizeDelta = Vector2.one * (34f - 18f * left); s.Pic.rectTransform.localEulerAngles = new Vector3(0f, 0f, s.At.x * 3f + s.Age * 50f);
-            var c = Color.Lerp(Wisps.Smoke, Wisps.Pale, left); c.a = .7f * left; s.Pic.color = c;
+            var c = Color.Lerp(s.Tones.Smoke, s.Tones.Pale, left); c.a = .7f * left; s.Pic.color = c;
         }
     }
 
@@ -232,7 +244,7 @@ internal static class XPBar
             if (top == float.MaxValue) return;
             _compassTop = Mathf.Max(0f, top); _log.LogInfo($"Compass starts {_compassTop:0} px from the top ({what}), screen {Screen.width}x{Screen.height}");
         }
-        float room = (Top.Value + Reserve * Size.Value) * Screen.height / 1080f, down = Mathf.Clamp(room - _compassTop, 0f, Screen.height * .09f); var parent = _content.parent;
+        float room = (Top.Value + ((On.Value ? Reserve : 6f) + (SkillsWanted ? SkillDrop : 0f)) * Size.Value) * Screen.height / 1080f, down = Mathf.Clamp(room - _compassTop, 0f, Screen.height * .09f); var parent = _content.parent;
         _content.localPosition = _home + (parent == null ? Vector3.down * down : parent.InverseTransformVector(Vector3.down * down)); _pushed = true;
     }
 
@@ -278,7 +290,7 @@ internal static class XPBar
         Middle(Pic(_bar, Gem, Color.white), -W / 2f - 8, 0, 33, 33); Middle(Pic(_bar, Gem, Color.white), W / 2f + 4, 0, 16, 16);
         _lvl = Words(_bar, "", 13, Gold); Middle(_lvl, -W / 2f - 8, 0, 60, 30);
         _pctShade = Words(_bar, "", 13, new Color(0, 0, 0, .9f)); Middle(_pctShade, 1, -1.2f, 100, 30); _pct = Words(_bar, "", 13, Color.white); Middle(_pct, 0, 0, 100, 30);
-        _log.LogInfo("XP bar ready");
+        BuildSkill(); _log.LogInfo("XP bar ready");
     }
 }
 

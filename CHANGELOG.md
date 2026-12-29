@@ -1,5 +1,10 @@
 # Changes
 
+## 1.0.2
+
+- A purple bar under the XP bar for the skill you're using, with its icon, level and percent. What the skill earns flies up as a purple wisp, and the bar fades a few seconds after the last gain
+- Fixed an error in the mod loader's window each time the inventory opened
+
 ## 1.0.1
 
 - The live portrait should no longer fill the mod loader's window with red text

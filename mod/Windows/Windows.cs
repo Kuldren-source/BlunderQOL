@@ -451,6 +451,6 @@ internal static partial class Windows
 public class WindowsBehaviour : MonoBehaviour
 {
     public WindowsBehaviour(IntPtr p) : base(p) { }
-    void Update() { Windows.Tick(); Ledger.Tick(); }
+    void Update() { Mirror.Connect(); Windows.Tick(); Ledger.Tick(); }
     void LateUpdate() => Windows.HoldCursor();
 }
