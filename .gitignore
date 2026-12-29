@@ -1,0 +1,9 @@
+bin/
+obj/
+/package/
+/*.zip
+/save-backup*/
+/loader-patch/*.dll
+*.log
+*.cfg
+/README - *.txt

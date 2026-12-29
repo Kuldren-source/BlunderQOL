@@ -1,0 +1,123 @@
+using System;
+using Awaken.TG.Main.Cameras;
+using Awaken.TG.Main.Heroes;
+using Awaken.TG.Main.UI.HeroCreator.ViewComponents;
+using Awaken.TG.Main.UI.RawImageRendering;
+using Awaken.TG.MVC;
+using Awaken.TG.MVC.UI.Handlers.States;
+using BepInEx.Logging;
+using HarmonyLib;
+using UnityEngine;
+using UnityEngine.Rendering.HighDefinition;
+
+namespace BlunderQOL;
+
+// The live 3D character. This is the figure from the game's own inventory screen, which dresses itself from what the hero wears
+// and changes as the gear does. There it takes over the main camera; here a second camera films it into a picture for the window.
+internal static class Mirror
+{
+    const int Layer = 5;     // the game puts the figure and its gear on this layer
+    static ManualLogSource _log; static HeroRenderer _figure; static VHeroRenderer _view; static GameObject _camGo; static Camera _cam, _main; static RenderTexture _tex;
+    static bool _shown, _open, _failed, _hidLayer, _window, _held; static Vector3 _front, _local; static Quaternion _stance; static float _zoom = 1f, _since;
+
+    internal static Texture Picture => _shown && _window ? _tex : null;
+    internal static Transform Body => _shown && _view != null && _view.BodyInstance != null ? _view.BodyInstance.transform : null;
+    internal static Vector3 Front => Body == null ? Vector3.forward : Body.TransformDirection(_local);
+    internal static Camera Cam => _cam;
+    internal static string State => $"open {_open} view {_view != null} body {_view != null && _view.BodyLoaded} shown {_shown} failed {_failed}";
+
+    internal static void Load(ManualLogSource l)
+    {
+        _log = l;
+        new Harmony("blunderqol.mirror").Patch(AccessTools.Method(typeof(VHeroRenderer), nameof(VHeroRenderer.AfterBodyInstanceInitialized)), prefix: new HarmonyMethod(typeof(Mirror), nameof(BodyReady)));
+    }
+
+    // The game goes on to look for the inventory screen's turning area, which does not exist here.
+    static bool BodyReady(VHeroRenderer __instance, GameObject instance)
+    {
+        if (!_open || _figure == null || __instance.GenericTarget == null || __instance.GenericTarget.Pointer != _figure.Pointer) return true;
+        try { var r = instance.GetComponent<RotatableObject>(); __instance._rotatable = r != null ? r : instance.AddComponent<RotatableObject>(); }
+        catch (Exception e) { Fail(e); }
+        return false;
+    }
+
+    // The figure is shared: the Character window and the portrait beside the bars can each ask for it.
+    internal static void Open() { if (_failed) return; _window = true; Start(); if (_shown && Body != null) { Body.localRotation = _stance; _front = Front; } }
+    internal static void Hold(bool on) { if (_held == on || _failed) return; _held = on; if (on) Start(); else if (!_window) Stop(); }
+    internal static void Close()
+    {
+        if (!_window) return; _window = false; _zoom = 1f; if (!_held) { Stop(); return; }
+        if (_cam != null) _cam.enabled = false; if (Body != null) Body.localRotation = _stance;
+    }
+
+    static void Start()
+    {
+        if (_open || _failed || Hero.Current == null) return;
+        try
+        {
+            _open = true; _shown = false; _since = Time.unscaledTime; _main = World.Only<GameCamera>().MainCamera;
+            _figure = UIStateStack.Instance.AddElement(new HeroRenderer(null, true));
+            // The game has just pointed the main camera at the figure. Take those settings for ours, then hand the main camera back within the same frame.
+            var hd = _main.GetComponent<HDAdditionalCameraData>(); int mask = _main.cullingMask; var volumes = hd.volumeLayerMask;
+            var grab = _figure.TryGetElement<GameCameraUIOverride>(); if (grab != null) grab.Discard();
+            _hidLayer = (_main.cullingMask & (1 << Layer)) != 0; if (_hidLayer) _main.cullingMask &= ~(1 << Layer);
+            FindView();
+            _tex = new RenderTexture(800, 1040, 24, RenderTextureFormat.ARGB32) { hideFlags = HideFlags.HideAndDontSave }; _tex.Create();
+            _camGo = new GameObject("BlunderQOLMirror") { hideFlags = HideFlags.HideAndDontSave }; UnityEngine.Object.DontDestroyOnLoad(_camGo);
+            _cam = _camGo.AddComponent<Camera>(); _cam.enabled = false; _cam.CopyFrom(_main);
+            var mine = _camGo.AddComponent<HDAdditionalCameraData>(); hd.CopyTo(mine);
+            mine.volumeLayerMask = volumes; mine.allowDynamicResolution = false; mine.allowDeepLearningSuperSampling = false; mine.allowFidelityFX2SuperResolution = false;
+            mine.antialiasing = HDAdditionalCameraData.AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            mine.clearColorMode = HDAdditionalCameraData.ClearColorMode.Color; mine.backgroundColorHDR = new Color(.012f, .012f, .014f, 1f);
+            _cam.cullingMask = mask | (1 << Layer); _cam.allowDynamicResolution = false; _cam.usePhysicalProperties = false; _cam.fieldOfView = 26f; _cam.nearClipPlane = .1f; _cam.farClipPlane = 60f;
+            _cam.rect = new Rect(0, 0, 1, 1); _cam.targetTexture = _tex; _cam.aspect = 800f / 1040f;
+        }
+        catch (Exception e) { Fail(e); }
+    }
+
+    static void FindView()
+    {
+        if (_view != null) return;
+        _view = _figure.View<VHeroRenderer>(); if (_view == null) return;
+        if (_view.enviroCam != null) _view.enviroCam.enabled = false;      // or it would steer the main camera
+    }
+
+    internal static void Tick()
+    {
+        if (!_open) return;
+        try
+        {
+            FindView();
+            if (_view == null || !_view.BodyLoaded || _view.BodyInstance == null) { if (Time.unscaledTime - _since > 20f) Fail(new Exception("the figure did not load: " + State)); return; }
+            var body = _view.BodyInstance.transform;
+            if (!_shown)
+            {
+                _view.SetExternalHeroVisibility(true); _view.SetViewTargetInstant(HeroRenderer.Target.Hero); _view.HideForegroundQuad();
+                var to = _view.cameraTransform.position - body.position; to.y = 0f; _front = to.sqrMagnitude > .01f ? to.normalized : body.forward; _local = body.InverseTransformDirection(_front); _stance = body.localRotation;
+                _shown = true;
+                _log.LogInfo($"Character figure ready after {Time.unscaledTime - _since:0.0}s, layer {_view.BodyInstance.layer}, main camera had its layer {_hidLayer}");
+            }
+            _cam.enabled = _window;
+            if (!_window) { var hero = Hero.Current; if (hero != null && (hero.Coords - body.position).sqrMagnitude > 400f) _view.TeleportEnviroToHeroPosition(); return; }      // so it stays where the world is loaded
+            float tall = 1.85f, far = tall * .5f / Mathf.Tan(13f * Mathf.Deg2Rad) * 1.12f / _zoom; var mid = body.position + Vector3.up * Mathf.Lerp(.93f, 1.35f, Mathf.Clamp01(_zoom - 1f));
+            _camGo.transform.position = mid + _front * far + Vector3.up * .12f; _camGo.transform.LookAt(mid);
+        }
+        catch (Exception e) { Fail(e); }
+    }
+
+    internal static void Turn(float degrees) { if (_shown && _view != null && _view.BodyInstance != null) _view.BodyInstance.transform.Rotate(0f, degrees, 0f); }
+    internal static void Zoom(int by) => _zoom = Mathf.Clamp(_zoom + by * .15f, 1f, 2.6f);
+
+    static void Stop()
+    {
+        if (!_open) return;
+        _open = _shown = false; _zoom = 1f;
+        try { if (_cam != null) { _cam.enabled = false; _cam.targetTexture = null; } } catch { }
+        try { if (_figure != null && !_figure.HasBeenDiscarded) _figure.Discard(); } catch (Exception e) { _log.LogWarning("Could not put the figure away: " + e); }
+        if (_hidLayer && _main != null) _main.cullingMask |= 1 << Layer;
+        _hidLayer = false; if (_camGo != null) UnityEngine.Object.Destroy(_camGo); if (_tex != null) { _tex.Release(); UnityEngine.Object.Destroy(_tex); }
+        _figure = null; _view = null; _camGo = null; _cam = null; _tex = null;
+    }
+
+    static void Fail(Exception e) { _failed = true; _log.LogError("The 3D character is off for this session: " + e); _window = _held = false; Stop(); }
+}

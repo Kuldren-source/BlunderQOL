@@ -1,0 +1,70 @@
+     __qgg,_    ^qgg,_                                         ____
+ _gg########@gg_=q@###@g_                                     ^PB###[_
+aB^""]###^^^8###, ##@^^^"Y                                    =qg#####g_    ,@
+     ]###    $##@ ##@     qgg- ,, J@@L___          _^qgggg,_  _g##@P"""^-  jBB##@8#[_,gggg.
+     ]###,,,g##@" ##@ sgg ]##` #@_-##L]####g, '###BB,]##"Y#@ ,###P`  ,,,,,,,, ##[ B`g@#B^"
+     ]########@_  ##@  ## ]##` ##g_##L]##"Y##g ##@   ]##`_##_###@     ]@^PQ#` ##[ -@#[`
+     ]$#Q   "@##g QQ$ _## ]##`,###g##L]##  ]##L##@gg ]##g@B`]###[     #g,_]#` ##[ @####gjg
+     ]###    ]### ##@ @## ]##-Q#@8###L]##  ]$#`@#@`` ]##B@,,]###L    j##B###` ##[ `""YQ##@g_
+     ]###   ,@##@ ##@-###gj##`##@ Q##L]##  j#@ ##@ ,[]##`Q#@J###L    @#[ ]##` ##[      "###[
+     ]###@@###@P`-##@ "8#PPP`_##@ ]##L]##gg##L #####L]##-]## J###_  j##L j##_ ##[       ]##[
+   _gB##BPPP""   j##@        'PP^ '^^_]Q###B` =PP#@`-^^"_@#`  "8##g-PPP  '^^^ ###,      g#B`
+     _#@`        _#@`                "^PP^`    =8[____,g@P`     "8Q#gg,,,,           _,@B^
+     8P`         P"                                ```"`            """"`            '``
+
+============================================================================================
+                   B L U N D E R Q O L   1.0.0
+        quality of life for Tainted Grail: The Fall of Avalon
+============================================================================================
+
+  INSTALL
+
+    1. In Steam: right-click the game > Manage > Browse local files.
+    2. Extract this zip into the folder that opens.
+
+    Done. winhttp.dll should sit next to "Fall of Avalon.exe".
+
+    THE FIRST START TAKES SEVERAL MINUTES and needs the internet, because
+    the mod loader sets itself up. It may look stuck. Leave it be.
+    After that it starts as normal.
+
+============================================================================================
+
+  KEYS  (also shown in the top left corner of the game)
+
+    B       Backpack                  F6      Hide or show the list of keys
+    U       Character                 F7      Minimap and clock
+    K       Skills                    F9      Sell by Filter, at a shop
+    L       Cursor for the quest list F10     All combat text settings
+
+  SETTINGS
+
+    Open your inventory and click BlunderQOL, next to Character and Quests.
+    Turn parts on and off there, and change any key.
+
+  FAST TRAVEL
+
+    Open the map and pick any fast travel point you have found. No bonfire
+    needed, and carrying too much doesn't stop you. Combat and water do.
+
+============================================================================================
+
+  REMOVE IT
+
+    Delete winhttp.dll to turn all mods off, or BepInEx\plugins\BlunderQOL
+    for just this one. To clear the entry in the game's Mod Manager, delete
+    %LocalAppData%Low\Questline\Fall of Avalon\Mods\BlunderQOL
+
+  SOMETHING WRONG?
+
+    Open an issue at github.com/Kuldren-source/BlunderQOL and attach
+    BepInEx\LogOutput.log from the game's folder.
+
+============================================================================================
+
+  blundercats.up.railway.app
+
+  Mod loader: BepInEx 6 (LGPL-2.1), github.com/BepInEx/BepInEx, with one
+  patched file, explained in the loader folder on GitHub.
+  Combat text inspired by Nameplate Scrolling Combat Text by mpstark.
+  A fan mod, not made or endorsed by the game's developers.
