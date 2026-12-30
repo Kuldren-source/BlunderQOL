@@ -32,6 +32,7 @@ using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.VFX;
@@ -53,7 +54,7 @@ internal static class Decor
 
     internal static ConfigEntry<bool> On;
     static ManualLogSource _log; static int _errors; static float _nextLook, _entered, _told = -99f; static string _scene, _say, _wasIn, _outIn; static IntPtr _whose; static int _seenFrame; static bool _steady, _home, _hooked, _searched, _lit, _anyOut, _given; static Vector3 _out;
-    static GameObject _spots, _body, _shell; static FurnitureSlot _slot; static Vector3 _at; static Quaternion _turn; static readonly HashSet<IntPtr> _hearthChoices = new(); static IntPtr _tended; static float _seenAt; static Location _pot; static bool _potSet; static readonly HashSet<IntPtr> _low = new();
+    static GameObject _spots, _body, _shell; static FurnitureSlot _slot; static Vector3 _at; static Quaternion _turn; static readonly HashSet<IntPtr> _hearthChoices = new(); static IntPtr _tended; static float _seenAt; static Location _pot; static bool _potSet; static readonly HashSet<IntPtr> _low = new(); static readonly List<(HDAdditionalLightData Data, float Light, float Haze)> _lights = new(); static float _shine = 1f, _shown = -1f, _nextSight; static bool _blocked;
     static int _going; static float _goUntil, _arrived; static GameObject _root; static CanvasGroup _group; static TextMeshProUGUI _text;
 
     static ContextualFacts Facts => World.Services?.Get<GameplayMemory>()?.Context("BlunderQOL");
@@ -77,6 +78,7 @@ internal static class Decor
         var hero = Hero.Current; bool live = On.Value && hero != null && !hero.HasBeenDiscarded && hero.HeroItems != null && World.Services != null;
         if (!live) { _home = false; _scene = null; } else if (Time.unscaledTime >= _nextLook) { _nextLook = Time.unscaledTime + (_home && _given && Time.unscaledTime - _entered < 15f && !_steady ? .05f : .25f); Look(hero); if (_home) Tend(hero); }
         var f = _slot?._spawnedFurniture; if (f != null && !f.HasBeenDiscarded && !f.MarkedNotSaved) f.MarkedNotSaved = true;
+        if (live && _home) Shine(hero);
         Travelling(hero, live); if (live) HomeMark.Tick(_log);
         bool news = live && Time.unscaledTime - _told < 7f && XPBar.HudShown(); if (!news) { if (_group != null) _group.alpha = 0f; return; }
         if (_root == null) Build(); _group.alpha = 1f; _text.text = _say;
@@ -92,7 +94,7 @@ internal static class Decor
         if (name != _scene || hero.Pointer != _whose)
         {
             if (_whose != hero.Pointer) { _anyOut = false; _wasIn = null; } else if (_home) { _wasIn = _scene; if (_given && !_lit) Say("The hearth stays behind. It will be here when you come back"); }
-            _scene = name; _whose = hero.Pointer; _entered = Time.unscaledTime; _low.Clear(); _home = _searched = _lit = _given = _potSet = _steady = false; _slot = null; _pot = null; _tended = IntPtr.Zero; _body = null; if (_spots != null) UnityEngine.Object.Destroy(_spots); _spots = null;
+            _scene = name; _whose = hero.Pointer; _entered = Time.unscaledTime; _low.Clear(); _lights.Clear(); _home = _searched = _lit = _given = _potSet = _steady = false; _slot = null; _pot = null; _tended = IntPtr.Zero; _body = null; if (_spots != null) UnityEngine.Object.Destroy(_spots); _spots = null;
         }
         float here = Time.unscaledTime - _entered; if (here < 1f && !down) return;
         if (!s.IsAdditiveScene)
@@ -240,7 +242,7 @@ internal static class Decor
         Raise(); if (!_lit) { _lit = true; if (Get(Here + "on") == 0f) { Set(Here + "on", 1f); Say("Fast travel, rest and cook at the flame"); } }
         var from = Quaternion.Inverse(_turn) * (hero.Coords - _at); HearthBody.Solid(_body, Mathf.Abs(from.x) > 1.4f || Mathf.Abs(from.z) > 1.15f);      // not while you stand where it goes up
 
-        if (Gone(fire)) return; if (fire.Pointer != _tended) { _tended = fire.Pointer; _seenAt = 0f; _low.Clear(); }
+        if (Gone(fire)) return; if (fire.Pointer != _tended) { _tended = fire.Pointer; _seenAt = 0f; _low.Clear(); _lights.Clear(); }
         if (_seenAt == 0f && fire.IsVisualLoaded) { _seenAt = Time.unscaledTime; _seenFrame = Time.frameCount; }
         if (fire.IsVisualLoaded && _seenAt > 0f && Time.unscaledTime - _seenAt > .1f && Time.frameCount - _seenFrame > 4)
         {
@@ -272,15 +274,27 @@ internal static class Decor
 
     static Vector3 PotFrom => new(HearthBody.PotX - .21f, HearthBody.PotY - .95f, .32f);      // from the hearth's middle to the corner the game's cooking spot is measured from
 
+    // The game's fire lights shine through floors and make a thick haze. These are dimmer, with little haze, and fade out while a floor is between you and the hearth.
+    static void Shine(Hero hero)
+    {
+        if (_lights.Count == 0) return; float up = hero.Coords.y - _at.y;
+        if (Time.unscaledTime > _nextSight) { _nextSight = Time.unscaledTime + .25f; _blocked = up > 2f && Physics.Linecast(_at + Vector3.up * 1.9f, hero.Coords + Vector3.up * 1.7f, ~((1 << 2) | (1 << 5) | (1 << hero.ParentTransform.gameObject.layer)), QueryTriggerInteraction.Ignore); }
+        float want = up < 0f ? Mathf.Clamp01((up + 2f) / 1.4f) : _blocked ? 0f : 1f; _shine = Mathf.MoveTowards(_shine, want, Time.unscaledDeltaTime * 2.5f); if (Mathf.Approximately(_shine, _shown)) return; _shown = _shine;
+        foreach (var l in _lights) { if (l.Data == null) continue; l.Data.lightDimmer = l.Light * .5f * _shine; l.Data.volumetricDimmer = l.Haze * _shine; }
+    }
+
     // Keeps the fire below the pot. The game's own fires are sized with these same settings. The bed is at .27 and the pot's bottom at 1.13, and this fire's whole picture is .85 tall.
     static void Low(Location fire)
     {
+        if (_lights.Count == 0) { foreach (var l in fire.ViewParent.GetComponentsInChildren<HDAdditionalLightData>(true)) if (l.lightDimmer > 0f) _lights.Add((l, l.lightDimmer, Mathf.Min(l.volumetricDimmer, .3f))); _shown = -1f; if (_lights.Count > 0) _log.LogInfo($"{_lights.Count} fire lights dimmed"); }
         foreach (var v in fire.ViewParent.GetComponentsInChildren<VisualEffect>(true))
         {
             if (v == null || !v.HasFloat("FireSize") || !_low.Add(v.Pointer)) continue; float was = v.GetFloat("FireSize");
             v.SetFloat("FireSize", .55f); if (v.HasVector2("FireScale")) v.SetVector2("FireScale", new Vector2(1.35f, 1.2f));
             if (v.HasFloat("SmokeSpawnRate")) v.SetFloat("SmokeSpawnRate", 0f); if (v.HasVector2("Lifetime Min/Max")) v.SetVector2("Lifetime Min/Max", new Vector2(.2f, .5f));      // no smoke or sparks through the pot
             if (v.HasFloat("DistortionSize")) v.SetFloat("DistortionSize", .5f); if (v.HasVector3("DistortionSpawn Position")) v.SetVector3("DistortionSpawn Position", new Vector3(0f, .3f, 0f));
+            // The fire's colours are far over white. Half as strong it keeps its colour instead of burning out.
+            foreach (var k in new[] { "FireMultiColor", "ColorLerp", "BottomFireColor" }) if (v.HasVector4(k)) { var q = v.GetVector4(k); v.SetVector4(k, new Vector4(q.x * .5f, q.y * .5f, q.z * .5f, q.w)); _log.LogInfo($"{k} was {q}"); }
             _log.LogInfo($"Flame {v.name} in {v.transform.parent?.name} set from {was} to {v.GetFloat("FireSize")}, scale {v.transform.lossyScale.y:0.00}");
         }
     }

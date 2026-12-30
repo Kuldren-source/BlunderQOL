@@ -78,7 +78,7 @@ internal static partial class Options
             all.Add(new("sell", "Selling and Stash", "Tick the qualities and kinds you want gone, then sell or stash them all at once. Ammo always stays with you.", false,
                 Toggle("Sell by Filter at Shops", Windows.SellOn),
                 Toggle("Deposit by Filter at Your Stash", Windows.StashOn),
-                Toggle("Crafting: Show What Is in Your Bags and Stash", Stock.On)));
+                Toggle("Crafting: Show How Many You Can Make", Stock.On)));
         }
         if (Main.Tracking)
             all.Add(new("hunt", "Hunter's Sense", "Creatures you spot keep a wisp of golden smoke over their head, even behind cover.", true,
@@ -93,6 +93,16 @@ internal static partial class Options
         if (Main.Home)
             all.Add(new("house", "A House of Your Own", "A viking hearth to put down in your home, and fast travel into the home by its map icon.", true,
                 Toggle("Viking Hearth and Travel Home", Decor.On)));
+        if (Main.Drops)
+            all.Add(new("loot", "Better Loot", "Unlooted bodies sparkle in the color of the best thing on them, and rare things on a loot table drop more often. Shops stay as they are.", true,
+                Toggle("Loot Sparkle over Bodies You Haven't Looted", LootSpark.On),
+                Toggle("Loot Sparkle: Chests and Containers Too", LootSpark.Chests),
+                Toggle("Loot Sparkle: Also When There Is Only Junk", LootSpark.Junk),
+                Slider("Loot Sparkle: How Close, in Meters", LootSpark.Range, 1f, "{0:0}"),
+                Slider("Loot Sparkle: How Strongly It Shows", LootSpark.Strength, .05f, "{0:0.00}"),
+                Slider("Loot Sparkle: Size", LootSpark.Size, .1f, "{0:0.0}"),
+                Toggle("Rare Drops More Often", Loot.On),
+                Slider("Rare Drops: How Much More Often, in Percent", Loot.More, 5f, "{0:0}")));
         if (Main.Gather)
             all.Add(new("gather", "Mining and Woodcutting", "Two skills that rise as you gather, each with its own perks. Hover over them in the Skills window to see what is next.", true,
                 Toggle("Mining and Woodcutting Skills", Gathering.On),
@@ -110,6 +120,7 @@ internal static partial class Options
                 Slider("Quest List: Quests per Group While Playing", Quests.Most),
                 Slider("Quest List: Size", Quests.Size, .05f, "{0:0.00}"),
                 Slider("Quest List: How Strongly It Shows", Quests.Strength, .05f, "{0:0.00}"),
+                Toggle("Map: Show Hidden Quest Markers (Spoilers)", HiddenMarks.On),
                 Toggle("Will-o'-Wisp Leads to Your Quest", Guide.On),
                 Slider("Will-o'-Wisp: Meters Ahead of You", Guide.Lead, 1f, "{0:0}"),
                 Slider("Will-o'-Wisp: How Strongly It Shows", Guide.Strength, .05f, "{0:0.00}")));
@@ -154,6 +165,7 @@ internal static partial class Options
                 Toggle("Combat Text: Damage over Time", AvalonCombatText.Plugin.Dots),
                 Slider("Combat Text: Seconds per Tick", AvalonCombatText.Plugin.Tick, .25f, "{0:0.00}"),
                 Toggle("Combat Text: Bigger Criticals", AvalonCombatText.Plugin.BigCrits),
+                Toggle("Combat Text: Overkill on Killing Blows", AvalonCombatText.Plugin.Overkill),
                 Toggle("Combat Text: Damage You Take", AvalonCombatText.Plugin.Personal),
                 Toggle("Combat Text: Others' Damage", AvalonCombatText.Plugin.Others),
                 Choice("Combat Text: Numbers", AvalonCombatText.Plugin.Style, null, "126307", "126,307", "126k"),

@@ -39,7 +39,7 @@ internal static class Plugin
         L = Log; Cfg = Config;
         Config.SaveOnConfigSet = false;
         Enabled = Config.Bind("1. General", "Enabled", true, "Show floating combat text.");
-        Overkill = Config.Bind("1. General", "DisplayOverkill", false, "On a killing blow, also show the damage beyond what was needed.");
+        Overkill = Config.Bind("1. General", "DisplayOverkill", true, "On a killing blow, show the full damage and how much of it was more than needed.");
         Personal = Config.Bind("1. General", "PersonalText", false, "Also show damage you take.");
         PersonalOnly = Config.Bind("1. General", "PersonalTextOnly", false, "Show only damage you take.");
         Others = Config.Bind("1. General", "OthersDamage", false, "Also show damage dealt by summons, allies and enemies to each other.");

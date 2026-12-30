@@ -39,7 +39,7 @@ internal static class Quests
         Key = c.Bind("Keys", "QuestsKey", 0x4C, "Windows virtual-key code. 76 = L, 0 = none.");
         Folded = c.Bind("Places", "Folded", false, "Only the tracked quest shows."); _shut = c.Bind("Places", "ClosedGroups", "", "");
         _x = c.Bind("Places", "X", -1f, "Where the list was dragged to. -1 = the usual place."); _y = c.Bind("Places", "Y", -1f, "");
-        Guide.Load(c, l);
+        Guide.Load(c, l); HiddenMarks.Load(c, l);
     }
 
     internal static void ResetPlace() { _x.Value = _y.Value = -1f; _drawn = null; }
@@ -209,5 +209,5 @@ internal static class Quests
 public class QuestsBehaviour : MonoBehaviour
 {
     public QuestsBehaviour(IntPtr p) : base(p) { }
-    void LateUpdate() { Quests.Tick(); Guide.Tick(); }
+    void LateUpdate() { Quests.Tick(); Guide.Tick(); HiddenMarks.Tick(); }
 }

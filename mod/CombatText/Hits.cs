@@ -35,7 +35,7 @@ internal class Source { internal string Name, IconId; internal Element Element; 
 // Turns damage reported by the game into numbers on screen.
 internal static class Hits
 {
-    class Running { internal Damage Damage; internal PassiveDamageOverTime Dot; internal Anchor At; internal Source From; internal float Sum, Start, Last; internal bool Self; }
+    class Running { internal Damage Damage; internal PassiveDamageOverTime Dot; internal Anchor At; internal Source From; internal float Sum, Over, Start, Last; internal bool Self; }
 
     static readonly Dictionary<(IntPtr, IntPtr), Running> _running = new();
     static readonly List<(IntPtr, IntPtr)> _done = new();
@@ -54,6 +54,9 @@ internal static class Hits
         // Status effects do not always say who caused them; those are shown.
         if (!self && !Plugin.Others.Value && (dealer == null ? !isDot && d.Type != DamageType.Status : dealer.Pointer != hero.Pointer)) return;
 
+        // The game reports only the health a hit took away, so a killing blow looks small. The hit itself still knows its full strength.
+        // Only when the target is out of health: a boss that stops at a phase also loses less than the hit was worth.
+        float over = Plugin.Overkill.Value && target.Health != null && target.Health.ModifiedValue <= 0f ? Mathf.Max(0f, d.Amount - amount) : 0f;
         if (isDot)
         {
             if (!Plugin.Dots.Value) return;
@@ -61,12 +64,11 @@ internal static class Hits
             var key = (target.Pointer, dot != null ? dot.Pointer : skill != null ? skill.Pointer : d.Item != null ? d.Item.Pointer : IntPtr.Zero);
             if (!_running.TryGetValue(key, out var r))
                 _running[key] = r = new Running { Damage = d, Dot = dot, At = AnchorFor(d, target, self), From = SourceOf(d, dot), Start = Time.time, Self = self };
-            r.Sum += amount; r.Last = Time.time;
+            r.Sum += amount; r.Over += over; r.Last = Time.time;
             return;
         }
         var from = SourceOf(d, null);
-        float over = Plugin.Overkill.Value ? d.Amount - amount : 0f;
-        var text = Format(amount) + (over >= .5f ? $" ({Format(over)} over)" : "");
+        amount += over; var text = WithOver(amount, over);
         float scale = 1f;
         if (crit) { if (Plugin.BigCrits.Value) scale = Plugin.CritScale.Value; }
         else
@@ -76,6 +78,8 @@ internal static class Hits
         }
         Send(text, from.Ability ? Kind.Ability : Kind.Weapon, crit, self, scale, AnchorFor(d, target, self), from);
     }
+
+    static string WithOver(float total, float over) => Format(total) + (over >= .5f ? $" <size={Mathf.RoundToInt(Plugin.Size.Value * .62f)}>({Format(over)} overkill)</size>" : "");
 
     internal static void Avoided(Damage d, string text)
     {
@@ -96,7 +100,7 @@ internal static class Hits
         {
             var r = kv.Value; bool ended = now - r.Last > .15f;
             if (!ended && now - r.Start < Plugin.Tick.Value) continue;
-            if (r.Sum >= .5f) { Send(Format(r.Sum), Kind.Dot, false, r.Self, .85f, r.At, r.From); r.Sum = 0f; }
+            if (r.Sum >= .5f) { Send(WithOver(r.Sum + r.Over, r.Over), Kind.Dot, false, r.Self, .85f, r.At, r.From); r.Sum = r.Over = 0f; }
             r.Start = now;
             if (ended) _done.Add(kv.Key);
         }

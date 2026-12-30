@@ -15,7 +15,7 @@ namespace BlunderQOL;
 // A BlunderQOL tab beside Character, Inventory and Quests on the game's own screen, and the page it opens.
 internal static partial class Windows
 {
-    static CharacterSheetUI _sheet; static CharacterSheetTabType _sheetOn; static RectTransform _tab, _hallBack; static TextMeshProUGUI _tabName; static Image _tabGlow; static Camera _tabCam; static VCCharacterSheetTabButton[] _others = Array.Empty<VCCharacterSheetTabButton>();
+    static CharacterSheetUI _sheet; static CharacterSheetTabType _sheetOn; static RectTransform _tab, _hallBack; static TextMeshProUGUI _tabName; static TMP_Text[] _words = Array.Empty<TMP_Text>(); static Color _tabPlain = new(.72f, .66f, .55f); static float _lined; static bool _linedTold; static Image _tabGlow; static Camera _tabCam; static VCCharacterSheetTabButton[] _others = Array.Empty<VCCharacterSheetTabButton>();
     static bool _hall, _hallDraw, _hallDown; static int _hallErrors, _caught; static float _nextSheet, _tabBy, _catchUntil; static Slide _sliding; static readonly List<Wisp> _smoke = new(); static readonly Panel HallTab = new() { Name = "HallTab" };
 
     static void LoadHall()
@@ -53,7 +53,7 @@ internal static partial class Windows
         if (AvalonCombatText.Menu.IsOpen) { _hallDown = true; return; }
 
         bool down = Held(0x01), pressed = down && !_hallDown; _hallDown = down; if (!Mouse(out var m)) return;
-        bool onTab = _tab != null ? Over(_tab, m) : HallTab.Has(m); if (_tab != null) { _tabName.color = _hall || onTab ? new Color(1f, .90f, .66f) : new Color(.72f, .66f, .55f); _tabGlow.enabled = _hall; }
+        bool onTab = _tab != null ? Over(_tab, m) : HallTab.Has(m); if (_tab != null) { _tabName.color = _hall || onTab ? new Color(1f, .90f, .66f) : _tabPlain; try { LineUp(); } catch (Exception e) { _words = Array.Empty<TMP_Text>(); Warn("lining up the tab", e); } _tabGlow.enabled = _hall; }
         if (HallTab.Root != null) foreach (var h in HallTab.Hots) h.Glow.enabled = onTab;
         if (pressed && onTab) { if (_hall) CloseHall(); else OpenHall(); return; }
         if (!_hall) return;
@@ -101,7 +101,20 @@ internal static partial class Windows
         t.alignment = TextAlignmentOptions.Center; t.enableWordWrapping = false; t.overflowMode = TextOverflowModes.Overflow; t.raycastTarget = false; t.text = "BlunderQOL"; Fill(t.rectTransform, 0f); _tabName = t;
         float pad = Mathf.Max(20f, from.rect.width - like.GetPreferredValues().x), wide = t.GetPreferredValues("BlunderQOL").x + pad; rt.sizeDelta = new Vector2(wide, from.rect.height); var room = go.AddComponent<LayoutElement>(); room.preferredWidth = room.minWidth = wide; room.preferredHeight = from.rect.height;
         if (from.parent.GetComponent<HorizontalOrVerticalLayoutGroup>() == null) rt.anchoredPosition = from.anchoredPosition + new Vector2(from.rect.width * (1f - from.pivot.x) + wide * from.pivot.x, 0f);
+        _others = _others.OrderBy(b => b.transform.position.x).ToArray(); _words = _others.Select(b => { TMP_Text w = null; try { w = b.buttonConfig?.Label; } catch { } return w != null ? w : b.GetComponentInChildren<TMP_Text>(); }).ToArray(); _lined = Time.unscaledTime + 1.5f; _linedTold = false;
         _tab = rt; _log.LogInfo($"BlunderQOL tab added after {last.name}, {_others.Length} tabs"); return true;
+    }
+    // The game's words don't sit in the middle of their buttons, so ours goes by the words: the same line, the same gap and the same colour as its neighbours.
+    static void LineUp()
+    {
+        if (_words.Length < 2) return; TMP_Text a = _words[^2], b = _words[^1]; if (a == null || b == null || _tabName == null) return;
+        if (_sheet != null) for (int i = 0; i < _words.Length && i < _others.Length; i++) if (_words[i] != null && _others[i] != null && !Same(_others[i].Type, _sheet.CurrentType)) { var c = _words[i].color; if (c.a > .3f) { _tabPlain = c; break; } }
+        if (Time.unscaledTime > _lined && Time.frameCount % 20 != 0) return;
+        var way = _tabName.transform.parent; Vector3 In(TMP_Text t, float x, float y) => way.InverseTransformPoint(t.transform.TransformPoint(new Vector3(x, y, 0f)));
+        if (a.textInfo == null || b.textInfo == null || _tabName.textInfo == null || a.textInfo.lineCount < 1 || b.textInfo.lineCount < 1 || _tabName.textInfo.lineCount < 1) return;
+        Bounds ab = a.textBounds, bb = b.textBounds, mb = _tabName.textBounds; float gap = In(b, bb.min.x, 0f).x - In(a, ab.max.x, 0f).x; if (gap < 5f || gap > 600f) return;
+        float dx = In(b, bb.max.x, 0f).x + gap - In(_tabName, mb.min.x, 0f).x, dy = In(b, 0f, b.textInfo.lineInfo[0].baseline).y - In(_tabName, 0f, _tabName.textInfo.lineInfo[0].baseline).y; if (Mathf.Abs(dx) < .3f && Mathf.Abs(dy) < .3f || Mathf.Abs(dx) > 400f || Mathf.Abs(dy) > 100f) return;
+        _tabName.rectTransform.anchoredPosition += new Vector2(dx, dy); _tabGlow.rectTransform.anchoredPosition = _tabName.rectTransform.anchoredPosition; if (!_linedTold) { _linedTold = true; _log.LogInfo($"BlunderQOL tab lined up, moved {dx:0.0}, {dy:0.0}, gap {gap:0}"); }
     }
     static void Fill(RectTransform r, float more) { r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = new Vector2(-more, -more); r.offsetMax = new Vector2(more, more); }
 

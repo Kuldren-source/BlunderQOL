@@ -1,5 +1,15 @@
 # Changes
 
+## 1.0.7
+
+- Loot Sparkle: a small mist with sparks over bodies you haven't looted, in the color of the best thing on them. Look once and it's gone, even if you leave things behind
+- Map: an option to show quest markers the game keeps hidden, wherever it knows a place for the step you are on. Off by default, since it can spoil things
+- Crafting shows how many you can make in the corner of each recipe, like x12, counting your bags and your stash. This replaces the text over the ingredients, which overlapped
+- The BlunderQOL tab lines up with the game's own tabs
+- Combat text shows the full damage of a killing blow with the overkill beside it, like 500 (380 overkill). If you had an earlier version, tick it in the settings
+- Better Loot: rare things on a loot table drop 10% more often, from creatures, chests and the rest. A slider sets how much, from 0 to 300%. Shops stay as they are
+- The hearth's flame is half as bright, its haze is mostly gone, and its light no longer shines through the floor to other levels of the house
+
 ## 1.0.6
 
 - Homes you own stand out on the map: a warm gold glow around their icon. Click it to go inside

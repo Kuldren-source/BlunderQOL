@@ -120,7 +120,7 @@ internal static class Numbers
         for (int i = 0; i < Copies; i++)
         {
             var go = new GameObject("t") { hideFlags = HideFlags.HideAndDontSave }; go.transform.SetParent(f.Go.transform, false);
-            var t = f.Text[i] = go.AddComponent<TextMeshProUGUI>(); t.font = _font; t.raycastTarget = false; t.enableWordWrapping = false; t.richText = false;
+            var t = f.Text[i] = go.AddComponent<TextMeshProUGUI>(); t.font = _font; t.raycastTarget = false; t.enableWordWrapping = false; t.richText = true;
             t.alignment = TextAlignmentOptions.Center; t.rectTransform.sizeDelta = new Vector2(600, 100);
         }
         // A small framed tile, with the picture cropped to fill it.
