@@ -72,6 +72,7 @@ internal static partial class Options
                 Toggle("Character Window", Windows.CharacterOn),
                 Toggle("Backpack in One Window", Windows.BagsOn),
                 Toggle("Skills Window", Windows.SkillsOn),
+                Toggle("Skills Window: Standing with Factions", Standing.On),
                 Toggle("Windows: Pause while Open", Windows.Pause),
                 Slider("Windows: Size", Windows.Size, .05f, "{0:0.00}"),
                 Button("BlunderQOL_ResetWindows", "Put Windows Back Where They Were", Windows.ResetPlaces)));
@@ -94,7 +95,7 @@ internal static partial class Options
             all.Add(new("house", "A House of Your Own", "A viking hearth to put down in your home, and fast travel into the home by its map icon.", true,
                 Toggle("Viking Hearth and Travel Home", Decor.On)));
         if (Main.Drops)
-            all.Add(new("loot", "Better Loot", "Unlooted bodies sparkle in the color of the best thing on them, and rare things on a loot table drop more often. Shops stay as they are.", true,
+            all.Add(new("loot", "Better Loot", "Unlooted bodies sparkle in the color of the best thing on them, and rare things on a loot table drop more often, and there is more gold to find. Shops stay as they are.", true,
                 Toggle("Loot Sparkle over Bodies You Haven't Looted", LootSpark.On),
                 Toggle("Loot Sparkle: Chests and Containers Too", LootSpark.Chests),
                 Toggle("Loot Sparkle: Also When There Is Only Junk", LootSpark.Junk),
@@ -102,7 +103,9 @@ internal static partial class Options
                 Slider("Loot Sparkle: How Strongly It Shows", LootSpark.Strength, .05f, "{0:0.00}"),
                 Slider("Loot Sparkle: Size", LootSpark.Size, .1f, "{0:0.0}"),
                 Toggle("Rare Drops More Often", Loot.On),
-                Slider("Rare Drops: How Much More Often, in Percent", Loot.More, 5f, "{0:0}")));
+                Slider("Rare Drops: How Much More Often, in Percent", Loot.More, 5f, "{0:0}"),
+                Toggle("More Gold in Loot", Loot.Gold),
+                Slider("More Gold: How Much More, in Percent", Loot.MoreGold, 5f, "{0:0}")));
         if (Main.Gather)
             all.Add(new("gather", "Mining and Woodcutting", "Two skills that rise as you gather, each with its own perks. Hover over them in the Skills window to see what is next.", true,
                 Toggle("Mining and Woodcutting Skills", Gathering.On),

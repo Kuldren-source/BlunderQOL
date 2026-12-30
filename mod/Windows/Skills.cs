@@ -142,9 +142,10 @@ internal static partial class Windows
     {
         Begin(Arts, new Vector2(ArtW, ArtH), new Vector2(_character ? 50 + DollW + 10 : Mathf.Max(10, (Wide - ArtW) / 2f), Mathf.Max(10, (High - ArtH) / 2f)));
         Frame(new Rect(0, 0, ArtW, ArtH), "Skills", () => Set(_character, _bags, false));
-        TabButton(new Rect(156, 11, 120, 32), "Skills", !_abilities, () => { _abilities = false; _artScroll = 0; }); TabButton(new Rect(280, 11, 120, 32), "Abilities", _abilities, () => { _abilities = true; _artScroll = 0; });
+        bool stand = _standing && Main.Rep && Standing.On.Value; void Page(float x, string name, bool on, bool abilities, bool standing) => TabButton(new Rect(x, 11, 104, 32), name, on, () => { _abilities = abilities; _standing = standing; _artScroll = 0; });
+        Page(148, "Skills", !_abilities && !stand, false, false); Page(254, "Abilities", _abilities && !stand, true, false); if (Main.Rep && Standing.On.Value) Page(360, "Standing", stand, false, true); if (stand) { DrawStanding(); return; }
         var (points, talents) = Scores.Unspent(); string free = _abilities ? talents > 0 ? $"{talents} talent points to spend" : "" : points > 0 ? $"{points} attribute points to spend" : "";
-        if (free != "") Label(new Rect(410, 11, ArtW - 500, 32), free, Gain, 16, TextAlignmentOptions.Right);
+        if (free != "") Label(new Rect(466, 11, ArtW - 552, 32), free, Gain, 16, TextAlignmentOptions.Right);
         if (_abilities) DrawAbilities(); else DrawScores();
     }
 

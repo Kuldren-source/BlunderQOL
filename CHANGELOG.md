@@ -1,5 +1,10 @@
 # Changes
 
+## 1.0.9
+
+- Standing: a new page in the Skills window for how the Horns of the South, Cuanacht, Dal Riata and the common folk feel about you, from Hated to Exalted. Finished quests and slain foes raise it, crimes and killing their people lower it, and your bounty shows beside each. Quests you finished before this version count too. It's a record of what you did: the game's story and prices don't react to it
+- More gold: bodies, chests and the rest of the loot tables hold 10% more. A slider sets how much, from 0 to 300%. Shops, quest rewards and prices stay as they are
+
 ## 1.0.8
 
 - Fixed: the live portrait could make the light in some places strobe

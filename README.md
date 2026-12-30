@@ -8,6 +8,7 @@ Quality of life for Tainted Grail: The Fall of Avalon, in one mod. Turn each par
 - **Backpack**: every item in one window, with tabs. Click to equip or use. Hovering compares an item with what you're wearing. A bar shows how close you are to your carry limit, and your coins grow from a few loose ones to stacks, a hoard and gold bars.
 - **Character**: a small window with your character in 3D, wearing what you're wearing. Click a slot to see everything in your backpack that fits it, compare, and put it on. Drag the character to turn it and scroll to zoom.
 - **Skills**: every proficiency with its level out of the maximum and progress to the next, your attributes, and an Abilities page with every talent and its levels.
+- **Standing**: a page in the Skills window for how each faction feels about you, from Hated to Exalted, with your bounty beside it. Quests and slain foes raise it, crimes and killing their people lower it. The game's story and prices don't react to it.
 - **Ledger**: your total money with a line graph, what you earned and spent this session, sale by sale, with your past sessions. Click your coins in the Backpack to open it.
 - **Sell by Filter**: at a shop's sell page, tick the qualities and kinds you want gone, look over the list and sell it all at once. Anything worn, in a loadout, starred, stolen, unidentified or for a quest is never included.
 - **Hunter's Sense**: creatures you spot keep a small mark over their head, even behind cover. The marks are soft wisps of golden smoke: a mote is prey, a chevron hasn't noticed you, an eye is suspicious and an ember-red spike is fighting. Faint arrows warn about threats out of view, and tracked creatures show on the minimap.
@@ -17,7 +18,7 @@ Quality of life for Tainted Grail: The Fall of Avalon, in one mod. Turn each par
 - **Crafting counts**: each recipe shows how many times you can make it, like x12, with what's in your bags and your stash.
 - **Mining and Woodcutting**: two new skills that rise as you gather. One more ore or two more wood at each of 25, 50, 70 and 100, with nearby veins on the minimap, faster restocking logs and a chance of double ore along the way. Levels are kept in your save.
 - **The Viking Hearth**: in a home you own, put it down in decor mode at the decor table. Fast travel, rest, stash and cook at the flame. A home you own has a gold glow on the map, and its icon takes you inside
-- **Better Loot**: bodies you haven't looted sparkle in the color of the best thing on them, and rare things on a loot table drop a little more often. A slider sets how much
+- **Better Loot**: bodies you haven't looted sparkle in the color of the best thing on them, and rare things on a loot table drop a little more often, and there is a little more gold. Sliders set how much
 - **Bow ring**: a small thin ring that fills around your crosshair as you draw, and turns gold when the bow is at full strength.
 - **Live portrait**: your character, filmed live, beside the health, mana and stamina bars, with the special ability's diamond at its foot. It flinches and flashes red when you're hit.
 - **XP and skill lines**: two more lines under stamina, gold for your level and purple for the skill you're using. Experience flies to the gold line as a wisp. Each line glows softly on a gain and surges on a new level. They can also sit above the compass.

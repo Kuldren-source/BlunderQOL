@@ -144,7 +144,7 @@ internal static unsafe class Hooks
                 var amount = *(float*)(outcome + _offAmount);
                 var mods = (byte*)(outcome + _offMods);     // finisher, critical, ... sneak at 8, weakspot at 10, backstab at 18
                 bool crit = mods[1] != 0 || mods[0x10] != 0 || mods[8] != 0 || mods[0x18] != 0;
-                if (damage != IntPtr.Zero && amount > 0f) Hits.Landed(new Damage(damage), amount, crit, _ticking);
+                if (damage != IntPtr.Zero && amount > 0f) { var d = new Damage(damage); BlunderQOL.Standing.Hit(d); Hits.Landed(d, amount, crit, _ticking); }
             }
             catch (Exception e) { Safely(() => throw new Exception("hit", e)); }
         _original(self, outcome, method);
