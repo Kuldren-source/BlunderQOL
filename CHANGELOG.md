@@ -1,5 +1,9 @@
 # Changes
 
+## 1.0.8
+
+- Fixed: the live portrait could make the light in some places strobe
+
 ## 1.0.7
 
 - Loot Sparkle: a small mist with sparks over bodies you haven't looted, in the color of the best thing on them. Look once and it's gone, even if you leave things behind

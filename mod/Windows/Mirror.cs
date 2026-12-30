@@ -19,12 +19,14 @@ internal static class Mirror
 {
     const int Layer = 5;     // the game puts the figure and its gear on this layer
     // The game's own passes after post-processing draw with the depth of the whole screen, which doesn't fit a small picture: an error for every frame. A figure needs none of them.
-    internal static void Plain(HDAdditionalCameraData d)
+    // Shadows and light shafts are shared with the main camera, and working them out for a second one made the game's own flicker. The figure's lamps cast no shadows, so it needs neither.
+    internal static void Plain(HDAdditionalCameraData d, bool figure = true)
     {
         var over = d.renderingPathCustomFrameSettingsOverrideMask; var mask = d.customRenderingSettings ? over.mask : default; var set = d.m_RenderingPathCustomFrameSettings;
         foreach (var f in new[] { FrameSettingsField.CustomPass, FrameSettingsField.AfterPostprocess, FrameSettingsField.CustomPostProcess }) { mask[(uint)f] = true; set.SetEnabled(f, false); }
+        foreach (var f in new[] { FrameSettingsField.Volumetrics, FrameSettingsField.ReprojectionForVolumetrics, FrameSettingsField.ShadowMaps, FrameSettingsField.ContactShadows, FrameSettingsField.ScreenSpaceShadows }) { if (!figure && f == FrameSettingsField.ShadowMaps) continue; mask[(uint)f] = true; set.SetEnabled(f, false); }
         over.mask = mask; d.renderingPathCustomFrameSettingsOverrideMask = over; d.m_RenderingPathCustomFrameSettings = set; d.customRenderingSettings = true;
-        var now = d.m_RenderingPathCustomFrameSettings; _log.LogInfo($"Small camera: custom passes {now.IsEnabled(FrameSettingsField.CustomPass)}, late objects {now.IsEnabled(FrameSettingsField.AfterPostprocess)}, override {d.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)FrameSettingsField.CustomPass]}");
+        var now = d.m_RenderingPathCustomFrameSettings; _log.LogInfo($"Small camera: custom passes {now.IsEnabled(FrameSettingsField.CustomPass)}, late objects {now.IsEnabled(FrameSettingsField.AfterPostprocess)}, shadows {now.IsEnabled(FrameSettingsField.ShadowMaps)}, light shafts {now.IsEnabled(FrameSettingsField.Volumetrics)}, override {d.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)FrameSettingsField.CustomPass]}");
     }
 
     static ManualLogSource _log; static HeroRenderer _figure; static VHeroRenderer _view; static GameObject _camGo; static Camera _cam, _main; static RenderTexture _tex;
@@ -106,7 +108,7 @@ internal static class Mirror
     }
 
     // The figure stands near the hero with lamps of its own. They leave the world's surfaces alone, but fog and dust would catch them: a glow hanging in the air.
-    static float _nextDim; static bool _dimTold;
+    static float _nextDim; static bool _dimTold; static int _shadeTold;
     static void Dim()
     {
         if (_view == null || Time.unscaledTime < _nextDim) return; _nextDim = Time.unscaledTime + .5f;
@@ -115,6 +117,9 @@ internal static class Mirror
         foreach (var l in all)
         {
             if (l == null) continue; if (!_dimTold) { var lamp = l.GetComponent<Light>(); _log.LogInfo($"Figure's lamp {l.name}: {(lamp == null ? "no light" : $"{lamp.type}, {lamp.intensity:0}, range {lamp.range:0.0}, on {lamp.isActiveAndEnabled}")}, lights layers {(int)l.lightlayersMask:X}, fog {l.affectsVolumetric}"); }
+            // One of them is a sun. With shadows of its own it competes with the real one, and the light in the world strobes.
+            var bulb = l.GetComponent<Light>(); if (bulb != null && bulb.shadows != LightShadows.None) { if (_shadeTold++ < 8) _log.LogInfo($"Figure's lamp {l.name} no longer casts shadows"); l.EnableShadows(false); bulb.shadows = LightShadows.None; }
+            if (l.interactsWithSky) l.interactsWithSky = false;
             if (l.affectsVolumetric) l.affectsVolumetric = false; if (l.volumetricDimmer > 0f) l.volumetricDimmer = 0f;
         }
         if (all.Count > 0) _dimTold = true;
